@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Belajar SAW Seru! — Simple Additive Weighting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFF9F0;
+      --card: #FFFFFF;
+      --ink: #2B2A4C;
+      --muted: #64638A;
+      --primary: #FF6B6B;
+      --primary-dark: #E04F4F;
+      --secondary: #4ECDC4;
+      --secondary-dark: #33B0A7;
+      --accent: #FFD166;
+      --purple: #9B5DE5;
+      --blue: #3A86FF;
+      --green: #06D6A0;
+      --border: #2B2A4C;
+      --shadow: 4px 4px 0px #2B2A4C;
+      --shadow-sm: 3px 3px 0px #2B2A4C;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(#FFD166 1.5px, transparent 1.5px),
+        radial-gradient(#4ECDC4 1.5px, #FFF9F0 1.5px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: var(--ink);
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+
+    h1, h2, h3, h4, .brand {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.3px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 249, 240, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .nav-wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    body.prelaunch .nav-wrap { justify-content: center; }
+    .nav-tabs[hidden] { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      border: 2.5px solid var(--border);
+      border-radius: 14px;
+      padding: 4px 10px;
+      box-shadow: var(--shadow-sm);
+      font-size: 1.2rem;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .nav-btn:hover { transform: translate(-1px, -1px); }
+    .nav-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--border); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Container & Hero */
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 24px 20px 0;
+    }
+
+    .hero {
+      position: relative;
+      background: linear-gradient(130deg, #FFDCE6 0%, #FFF0B7 48%, #C9F0D8 100%);
+      border: 3px solid var(--border);
+      border-radius: 26px;
+      width: calc(100% + 40px);
+      min-height: min(680px, calc(100vh - 128px));
+      margin-left: -20px;
+      padding: 56px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      gap: 44px;
+      align-items: center;
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 760px) {
+      .hero {
+        width: auto;
+        min-height: 0;
+        margin-left: 0;
+        padding: 34px 22px;
+        grid-template-columns: 1fr;
+        gap: 28px;
+        text-align: center;
+      }
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: var(--purple);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      max-width: 680px;
+      font-size: 3rem;
+      line-height: 1.08;
+      margin-bottom: 16px;
+    }
+
+    .hero p {
+      color: var(--ink);
+      max-width: 660px;
+      font-size: 1.2rem;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .hero .btn-action { min-height: 58px; padding: 14px 24px; font-size: 1.12rem; }
+    .hero .btn-action:hover { transform: translateY(-3px) rotate(-1deg); }
+
+    @media (max-width: 760px) {
+      .hero h1 { font-size: 2.15rem; }
+      .hero p { font-size: 1.05rem; }
+    }
+
+    .mascot-card {
+      position: relative;
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 24px;
+      min-height: 340px;
+      padding: 34px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mascot-card:hover { transform: translateY(-6px) rotate(1deg); box-shadow: 6px 8px 0 var(--border); }
+
+    .mascot-emoji {
+      font-size: 6.5rem;
+      display: block;
+      animation: bounce 2.2s infinite ease-in-out;
+    }
+
+    .mascot-card strong { font-family: 'Fredoka', sans-serif; font-size: 1.35rem; }
+
+    .mascot-sticker {
+      position: absolute;
+      z-index: 1;
+      padding: 6px 11px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .mascot-sticker.top { top: 16px; right: -14px; background: var(--accent); transform: rotate(5deg); }
+    .mascot-sticker.bottom { bottom: 20px; left: -14px; background: var(--secondary); transform: rotate(-5deg); }
+
+    @media (max-width: 760px) {
+      .mascot-card { min-height: 280px; padding: 28px; }
+      .mascot-sticker.top { right: 4px; }
+      .mascot-sticker.bottom { left: 4px; }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Sections */
+    .section { display: none; animation: fadeIn 0.25s ease; }
+    .section.active { display: block; }
+    .section.active.hero { display: grid; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .card-title {
+      font-size: 1.35rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .mini-box {
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bg-yellow { background: #FFF4CC; }
+    .bg-mint { background: #D8F8F2; }
+    .bg-pink { background: #FFE3E8; }
+    .bg-blue { background: #E0EEFF; }
+    .bg-purple { background: #F1E4FF; }
+
+    /* Formula Box */
+    .formula-banner {
+      background: #2B2A4C;
+      color: #FFF;
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      margin: 14px 0;
+      border: 3px solid var(--border);
+    }
+
+    .formula-math {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .legend-item {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      min-width: 0;
+      min-height: 100px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .legend-item:nth-child(1) { background: #E8F7EF; }
+    .legend-item:nth-child(2) { background: #FFF4CC; }
+    .legend-item:nth-child(3) { background: #FFE9E9; }
+    .legend-item:nth-child(4) { background: #E7F0FF; }
+
+    .legend-copy { min-width: 0; }
+
+    .legend-copy strong {
+      display: block;
+      margin: 1px 0 4px;
+      font-size: 0.98rem;
+      line-height: 1.35;
+    }
+
+    .legend-copy p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .legend-sym {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      background: var(--secondary);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      flex: 0 0 56px;
+      width: 56px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.3;
+      overflow: visible;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .legend-sym sub {
+      font-size: 0.65em;
+      line-height: 1;
+      vertical-align: sub;
+    }
+
+    .normalization-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .normalization-card {
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .normalization-card.benefit { background: #D8F3DC; }
+    .normalization-card.cost { background: #FFE3D5; }
+
+    .normalization-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .normalization-icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 1.25rem;
+    }
+
+    .normalization-math {
+      padding: 12px;
+      margin: 10px 0;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .decision-guide {
+      margin-top: 16px;
+      padding: 16px;
+      background: #F7F9FF;
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .decision-guide > h3 { margin-bottom: 4px; }
+    .decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .decision-rule { min-width: 0; padding: 14px; border: 2px solid var(--border); border-radius: 12px; }
+    .decision-rule.benefit { background: #E8F7EF; }
+    .decision-rule.cost { background: #FFE9E9; }
+    .decision-rule h4 { margin-bottom: 6px; }
+    .decision-question { margin: 8px 0; padding: 9px 10px; background: #fff; border-left: 4px solid var(--secondary-dark); border-radius: 6px; font-weight: 700; }
+    .decision-rule.cost .decision-question { border-left-color: var(--primary-dark); }
+    .decision-examples { color: var(--muted); font-size: 0.88rem; }
+    .decision-tip { margin-top: 12px; padding: 10px 12px; background: #FFF4CC; border: 2px solid var(--border); border-radius: 10px; }
+
+    .examples-heading { margin: 28px 0 14px; }
+
+    .worked-example {
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-top: 16px;
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .worked-example-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 2px dashed var(--border);
+      margin-bottom: 10px;
+    }
+
+    .worked-example-header h3 { font-size: 1.15rem; }
+
+    .worked-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--accent);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .worked-step { padding: 12px 0; }
+
+    .worked-step + .worked-step { border-top: 2px dashed #D6D6E4; }
+
+    .worked-step h4 { margin-bottom: 8px; font-size: 1rem; }
+
+    .worked-step p { margin: 4px 0; }
+
+    .worked-table { min-width: 560px; }
+
+    .worked-table td, .worked-table th { padding: 8px 10px; }
+
+    .result-callout {
+      padding: 12px 14px;
+      background: #D8F3DC;
+      border: 2.5px solid #1B7F4B;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .result-callout strong { color: #125B36; }
+
+    @media (max-width: 680px) {
+      .legend-grid { grid-template-columns: 1fr; }
+      .legend-item { min-height: 0; }
+      .normalization-grid { grid-template-columns: 1fr; }
+      .worked-example { padding: 14px; }
+    }
+
+    /* Steps Interactive */
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .step-pill {
+      background: #fff;
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: var(--shadow-sm);
+      transition: 0.15s;
+    }
+
+    .step-pill.active {
+      background: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .step-num {
+      display: inline-block;
+      background: var(--ink);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .step-detail-box {
+      margin-top: 14px;
+      background: #E8F8F5;
+      border: 2.5px dashed var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    /* Level Selector */
+    .level-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .lvl-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2.5px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lvl-btn.active.easy { background: #06D6A0; color: #16241E; }
+    .lvl-btn.active.medium { background: #FFD166; color: #2B2A4C; }
+    .lvl-btn.active.hard { background: #FF6B6B; color: #fff; }
+
+    /* Tables & Inputs */
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border: 2.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      border: 2px solid var(--border);
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: #FFD166;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+    }
+
+    td:first-child, th:first-child { text-align: left; font-weight: 700; }
+
+    input[type="number"], input.numeric-input, select {
+      width: 92px;
+      padding: 7px 8px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+      background: #FFFDF7;
+    }
+
+    input[type="number"], input.numeric-input { appearance: textfield; -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    select { width: auto; min-width: 150px; }
+
+    input.correct { background: #D8F3DC; border-color: #1B7F4B; color: #125B36; }
+    input.wrong { background: #FFE3E8; border-color: #C92A2A; color: #961B1B; }
+
+    .btn-action {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border);
+      background: var(--secondary);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      margin-right: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-action.primary { background: var(--primary); color: #fff; }
+    .btn-action.accent { background: var(--accent); }
+    .btn-action:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border);
+      font-weight: 600;
+      display: none;
+      white-space: pre-line;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.ok { background: #D8F3DC; }
+    .feedback.warn { background: #FFF3BF; }
+
+    .note-box {
+      background: #FFF4CC;
+      border-left: 6px solid #FF9F1C;
+      border-top: 2px solid var(--border);
+      border-right: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      font-size: 0.92rem;
+    }
+
+    .guided-step {
+      background: #F9FAFF;
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .badge-step {
+      background: var(--blue);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      border: 2px solid var(--border);
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .case-overview {
+      background: #FFF8E7;
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .case-overview h3 { margin-bottom: 4px; }
+    .case-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .case-fact { min-width: 0; padding: 12px; background: #fff; border: 2px solid var(--border); border-radius: 12px; }
+    .case-fact h4 { margin-bottom: 6px; }
+    .flow-criteria-input { min-width: 125px; width: 100%; padding: 7px 8px; border: 2px solid var(--border); border-radius: 10px; }
+    .flow-hint { min-height: 48px; }
+    .sum-term { display: inline-block; padding: 3px 7px; border-radius: 8px; background: #FFF4CC; font-weight: 700; }
+    .exercise-header { background: linear-gradient(130deg, #FFF0B7, #E8F7EF, #E7F0FF); }
+    .exercise-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .exercise-badge { padding: 5px 11px; background: #fff; border: 2px solid var(--border); border-radius: 999px; font-family: 'Fredoka', sans-serif; font-weight: 600; }
+    .rule-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 14px; }
+    .rule-chip { padding: 9px 11px; background: #fff; border: 2px solid var(--border); border-radius: 12px; box-shadow: 2px 2px 0 var(--border); font-size: 0.9rem; font-weight: 600; }
+    .rule-chip span { display: block; color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+    .case-list { list-style: none; }
+    .case-list li { padding: 6px 0; border-top: 1px dashed #D6D6E4; }
+    .case-list li:first-child { border-top: 0; }
+    .solution-step { margin-top: 12px; padding-top: 12px; border-top: 2px dashed #D6D6E4; }
+    .solution-step h4 { margin-bottom: 8px; }
+
+    @media (max-width: 680px) {
+      .decision-grid { grid-template-columns: 1fr; }
+      .case-facts { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="prelaunch">
+
+<header>
+  <div class="nav-wrap">
+    <div class="brand">
+      <span class="brand-badge">🧮</span>
+      <span>SAW Academy</span>
+    </div>
+    <nav class="nav-tabs" id="navTabs" hidden>
+      <button class="nav-btn active" data-target="beranda">Beranda</button>
+      <button class="nav-btn" data-target="materi">1. Materi Dasar</button>
+      <button class="nav-btn" data-target="rumus">2. Rumus & Langkah</button>
+      <button class="nav-btn" data-target="latihan">3. Latihan</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <!-- HERO -->
+  <section id="beranda" class="section active hero">
+    <div>
+      <span class="hero-tag">✨ Sistem Pendukung Keputusan (SPK)</span>
+      <h1>Belajar Simple Additive Weighting Jadi Mudah & Seru!</h1>
+      <p>Bingung milih gadget, vendor, atau lokasi bisnis terbaik? Yuk pelajari cara mengambil keputusan pakai angka yang objektif, langkah demi langkah!</p>
+      <button class="btn-action primary" id="startLearningButton">Mulai Belajar 🚀</button>
+    </div>
+    <div class="mascot-card">
+      <span class="mascot-sticker top" aria-hidden="true">✨ Pilih cerdas</span>
+      <span class="mascot-emoji">🤖</span>
+      <strong>Halo, Sobat SPK!</strong>
+      <p style="font-size:0.88rem; color:var(--muted); margin-top:4px;">Skor Tertinggi = Pilihan Terbaik!</p>
+      <span class="mascot-sticker bottom" aria-hidden="true">🏆 Skor terbaik</span>
+    </div>
+  </section>
+
+  <!-- TAB 1: MATERI DASAR -->
+  <section id="materi" class="section">
+    <div class="card">
+      <h2 class="card-title">💡 Pengertian dan Penjelasan Metode SAW</h2>
+      <p><strong>Simple Additive Weighting (SAW)</strong> adalah metode penjumlahan terbobot untuk memilih <strong>alternatif terbaik</strong> berdasarkan beberapa kriteria yang telah diberi bobot. Nilai setiap alternatif pada tiap kriteria dikalikan dengan bobotnya, lalu seluruh hasilnya dijumlahkan.</p>
+      <h3 style="margin-top:16px;">Contoh Penerapan dalam Kehidupan Sehari-hari</h3>
+      <div class="grid-4">
+        <div class="mini-box bg-purple">
+          <h4>🚗 Membeli Kendaraan</h4>
+          <p>Membandingkan mobil atau motor dari harga, irit bahan bakar, dan fitur keselamatan.</p>
+        </div>
+        <div class="mini-box bg-yellow">
+          <h4>📱 Memilih Gadget</h4>
+          <p>Menilai laptop atau smartphone terbaik berdasarkan harga, kamera, performa, dan baterai.</p>
+        </div>
+        <div class="mini-box bg-mint">
+          <h4>🏢 Properti & Bisnis</h4>
+          <p>Menentukan lokasi cabang baru berdasarkan biaya sewa, akses jalan, dan keramaian pengunjung.</p>
+        </div>
+        <div class="mini-box bg-pink">
+          <h4>🤝 Seleksi Mitra/Vendor</h4>
+          <p>Memilih supplier bahan baku atau vendor aplikasi terbaik bagi perusahaan.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">⭐ Mengapa SAW Banyak Digunakan?</h2>
+      <div class="grid-4">
+        <div class="mini-box bg-yellow">
+          <h3>01. Objektif 🎯</h3>
+          <p>Keputusan didasarkan pada data dan angka, bukan sekadar tebakan atau perasaan.</p>
+        </div>
+        <div class="mini-box bg-mint">
+          <h3>02. Terukur 📏</h3>
+          <p>Setiap kriteria memiliki rating dan bobot kepentingan yang jelas.</p>
+        </div>
+        <div class="mini-box bg-pink">
+          <h3>03. Jelas 🏆</h3>
+          <p>Skor akhir menunjukkan urutan peringkat alternatif dari tertinggi ke terendah.</p>
+        </div>
+        <div class="mini-box bg-blue">
+          <h3>04. Praktis ⚡</h3>
+          <p>Perhitungannya sederhana dan mudah diterapkan untuk keputusan harian maupun bisnis.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: RUMUS & CARA MENGERJAKAN -->
+  <section id="rumus" class="section">
+    <div class="card">
+      <h2 class="card-title">📐 Rumus Utama Metode SAW</h2>
+      <p>Untuk mencari skor akhir setiap alternatif, kalikan setiap nilai kriteria dengan bobotnya, lalu jumlahkan semuanya:</p>
+
+      <div class="formula-banner">
+        <div class="formula-math">V<sub>i</sub> = &Sigma; ( w<sub>j</sub> &times; r<sub>ij</sub> )</div>
+        <p style="font-size:0.95rem; opacity:0.9;">Artinya: Skor Akhir Alternatif ke-i = Jumlah dari (Bobot Kriteria ke-j &times; Nilai Alternatif ke-i pada kriteria ke-j)</p>
+      </div>
+
+      <h3 class="legend-heading">Arti Simbol dalam Rumus</h3>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <div class="legend-sym">V<sub>i</sub></div>
+          <div class="legend-copy"><strong>V<sub>i</sub> = Skor akhir</strong><p>Nilai preferensi total untuk alternatif ke-i.</p></div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-sym">w<sub>j</sub></div>
+          <div class="legend-copy"><strong>w<sub>j</sub> = Bobot kriteria</strong><p>Bobot kepentingan untuk kriteria ke-j; total bobot biasanya 1 atau 100%.</p></div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-sym">r<sub>ij</sub></div>
+          <div class="legend-copy"><strong>r<sub>ij</sub> = Nilai ternormalisasi</strong><p>Nilai rating alternatif ke-i pada kriteria ke-j yang siap dikalikan dengan bobot.</p></div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-sym">X<sub>ij</sub></div>
+          <div class="legend-copy"><strong>X<sub>ij</sub> = Nilai awal</strong><p>Nilai awal atau data mentah alternatif ke-i pada kriteria ke-j sebelum normalisasi.</p></div>
+        </div>
+      </div>
+
+      <div class="normalization-grid" aria-label="Rumus normalisasi kriteria">
+        <article class="normalization-card benefit">
+          <h3 class="normalization-title"><span class="normalization-icon" aria-hidden="true">📈</span>Benefit</h3>
+          <div class="normalization-math">r<sub>ij</sub> = X<sub>ij</sub> / Max(X<sub>ij</sub>)</div>
+          <p>Gunakan saat nilai yang makin besar makin menguntungkan, seperti kualitas atau keuntungan.</p>
+        </article>
+        <article class="normalization-card cost">
+          <h3 class="normalization-title"><span class="normalization-icon" aria-hidden="true">💸</span>Cost</h3>
+          <div class="normalization-math">r<sub>ij</sub> = Min(X<sub>ij</sub>) / X<sub>ij</sub></div>
+          <p>Gunakan saat nilai yang makin kecil makin hemat, seperti harga atau biaya.</p>
+        </article>
+      </div>
+
+      <div class="decision-guide">
+        <h3>Cara Menentukan Benefit atau Cost</h3>
+        <p>Tentukan jenis kriteria dari arah nilai yang paling menguntungkan pengambil keputusan.</p>
+        <div class="decision-grid">
+          <article class="decision-rule benefit">
+            <h4>Benefit (Keuntungan)</h4>
+            <p>Gunakan jika nilai yang semakin besar semakin menguntungkan atau semakin bagus.</p>
+            <p class="decision-question">“Kalau angkanya makin tinggi, apakah pilihan ini makin bagus?”</p>
+            <p class="decision-examples"><strong>Contoh:</strong> skor kualitas, nilai ujian, kecepatan layanan, rating kepuasan, atau keuntungan.</p>
+          </article>
+          <article class="decision-rule cost">
+            <h4>Cost (Biaya)</h4>
+            <p>Gunakan jika nilai yang semakin kecil semakin menguntungkan atau semakin hemat.</p>
+            <p class="decision-question">“Kalau angkanya makin rendah atau makin sedikit, apakah pilihan ini makin bagus?”</p>
+            <p class="decision-examples"><strong>Contoh:</strong> harga barang, biaya sewa, jarak tempuh, waktu tunggu, atau jumlah cacat produk.</p>
+          </article>
+        </div>
+        <p class="decision-tip"><strong>Tips cepat:</strong> perhatikan satuan dan tujuan kriteria dari sudut pandang pengambil keputusan; satu angka tinggi bisa menguntungkan pada kualitas, tetapi merugikan pada biaya.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">🪜 6 Tahapan Cara Mengerjakan SAW (Klik Tiap Langkah!)</h2>
+      <div class="steps-row" id="stepsRow"></div>
+      <div class="step-detail-box" id="stepDetailBox"></div>
+    </div>
+
+    <h2 class="card-title examples-heading">🧾 Contoh Soal dan Pembahasan Lengkap</h2>
+
+    <article class="worked-example">
+      <div class="worked-example-header">
+        <span class="worked-tag">Contoh 1</span>
+        <h3>SAW Tanpa Normalisasi</h3>
+      </div>
+      <p>Semua kriteria sudah memakai skala seragam 1–10 dan skor lebih tinggi berarti lebih baik, sehingga rating bisa langsung dikalikan bobot.</p>
+
+      <section class="worked-step">
+        <h4>Langkah 1: Identifikasi Data &amp; Bobot</h4>
+        <div class="table-wrap"><table class="worked-table">
+          <thead><tr><th>Alternatif</th><th>Kualitas (0,40)</th><th>Efisiensi Harga (0,35)</th><th>Baterai (0,25)</th></tr></thead>
+          <tbody>
+            <tr><td>Smartphone A</td><td>8</td><td>9</td><td>7</td></tr>
+            <tr><td>Smartphone B</td><td>9</td><td>7</td><td>8</td></tr>
+            <tr><td>Smartphone C</td><td>7</td><td>8</td><td>9</td></tr>
+          </tbody>
+        </table></div>
+        <p>Total bobot = 0,40 + 0,35 + 0,25 = <strong>1,00</strong>.</p>
+      </section>
+
+      <section class="worked-step">
+        <h4>Langkah 3: Perkalian Bobot &amp; Penjumlahan Skor Akhir</h4>
+        <div class="table-wrap"><table class="worked-table">
+          <thead><tr><th>Alternatif</th><th>Kualitas × 0,40</th><th>Efisiensi Harga × 0,35</th><th>Baterai × 0,25</th><th>Skor V<sub>i</sub></th></tr></thead>
+          <tbody>
+            <tr><td>Smartphone A</td><td>8 × 0,40 = 3,20</td><td>9 × 0,35 = 3,15</td><td>7 × 0,25 = 1,75</td><td><strong>8,10</strong></td></tr>
+            <tr><td>Smartphone B</td><td>9 × 0,40 = 3,60</td><td>7 × 0,35 = 2,45</td><td>8 × 0,25 = 2,00</td><td><strong>8,05</strong></td></tr>
+            <tr><td>Smartphone C</td><td>7 × 0,40 = 2,80</td><td>8 × 0,35 = 2,80</td><td>9 × 0,25 = 2,25</td><td><strong>7,85</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p>Contoh perhitungan A: V<sub>A</sub> = 3,20 + 3,15 + 1,75 = <strong>8,10</strong>.</p>
+      </section>
+
+      <section class="worked-step">
+        <h4>Langkah 4: Kesimpulan Peringkat Terbaik</h4>
+        <div class="result-callout">Peringkat 1: <strong>Smartphone A</strong> dengan skor 8,10. Urutan berikutnya: Smartphone B (8,05), lalu Smartphone C (7,85).</div>
+      </section>
+    </article>
+
+    <article class="worked-example">
+      <div class="worked-example-header">
+        <span class="worked-tag">Contoh 2</span>
+        <h3>SAW Dengan Normalisasi</h3>
+      </div>
+      <p>Bandingkan tiga pemasok dengan satuan biaya dan kualitas berbeda. Bobot Biaya (Cost) = 0,60 dan Kualitas (Benefit) = 0,40.</p>
+
+      <section class="worked-step">
+        <h4>Langkah 1: Identifikasi Data &amp; Bobot</h4>
+        <div class="table-wrap"><table class="worked-table">
+          <thead><tr><th>Alternatif</th><th>Biaya (Cost), juta</th><th>Kualitas (Benefit), skor</th></tr></thead>
+          <tbody>
+            <tr><td>Pemasok A</td><td>10</td><td>80</td></tr>
+            <tr><td>Pemasok B</td><td>8</td><td>70</td></tr>
+            <tr><td>Pemasok C</td><td>9</td><td>90</td></tr>
+          </tbody>
+        </table></div>
+        <p>Total bobot = 0,60 + 0,40 = <strong>1,00</strong>. Min biaya = 8; Max kualitas = 90.</p>
+      </section>
+
+      <section class="worked-step">
+        <h4>Langkah 2: Normalisasi Matriks</h4>
+        <div class="table-wrap"><table class="worked-table">
+          <thead><tr><th>Alternatif</th><th>Biaya: Min / X<sub>ij</sub></th><th>Kualitas: X<sub>ij</sub> / Max</th></tr></thead>
+          <tbody>
+            <tr><td>Pemasok A</td><td>8 / 10 = <strong>0,8000</strong></td><td>80 / 90 = <strong>0,8889</strong></td></tr>
+            <tr><td>Pemasok B</td><td>8 / 8 = <strong>1,0000</strong></td><td>70 / 90 = <strong>0,7778</strong></td></tr>
+            <tr><td>Pemasok C</td><td>8 / 9 = <strong>0,8889</strong></td><td>90 / 90 = <strong>1,0000</strong></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="worked-step">
+        <h4>Langkah 3: Perkalian Bobot &amp; Penjumlahan Skor Akhir</h4>
+        <div class="table-wrap"><table class="worked-table">
+          <thead><tr><th>Alternatif</th><th>Biaya rij × 0,60</th><th>Kualitas rij × 0,40</th><th>Skor V<sub>i</sub></th></tr></thead>
+          <tbody>
+            <tr><td>Pemasok A</td><td>0,8000 × 0,60 = 0,4800</td><td>0,8889 × 0,40 = 0,3556</td><td><strong>0,8356</strong></td></tr>
+            <tr><td>Pemasok B</td><td>1,0000 × 0,60 = 0,6000</td><td>0,7778 × 0,40 = 0,3111</td><td><strong>0,9111</strong></td></tr>
+            <tr><td>Pemasok C</td><td>0,8889 × 0,60 = 0,5333</td><td>1,0000 × 0,40 = 0,4000</td><td><strong>0,9333</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p>Contoh perhitungan C: V<sub>C</sub> = 0,5333 + 0,4000 = <strong>0,9333</strong>.</p>
+      </section>
+
+      <section class="worked-step">
+        <h4>Langkah 4: Kesimpulan Peringkat Terbaik</h4>
+        <div class="result-callout">Peringkat 1: <strong>Pemasok C</strong> dengan skor 0,9333. Urutan berikutnya: Pemasok B (0,9111), lalu Pemasok A (0,8356).</div>
+      </section>
+    </article>
+
+  </section>
+
+  <!-- TAB 3: LATIHAN -->
+  <section id="latihan" class="section">
+    <div class="card">
+      <h2 class="card-title">🎓 Latihan</h2>
+      <p>Pilih kategori. Selesaikan seluruh langkah Soal Didampingi sebelum Soal Mandiri terbuka.</p>
+
+      <div class="level-bar" style="margin-top:12px;" id="categoryButtons">
+        <button class="lvl-btn active easy" onclick="selectExerciseCategory('plain', this)">Tanpa Normalisasi</button>
+        <button class="lvl-btn medium" onclick="selectExerciseCategory('normalized', this)">Dengan Normalisasi</button>
+      </div>
+      <div id="exerciseArea"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  /* ================= NAVIGATION ================= */
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const sections = document.querySelectorAll('.section');
+
+  function switchTab(id) {
+    navBtns.forEach(b => b.classList.toggle('active', b.dataset.target === id));
+    sections.forEach(s => s.classList.toggle('active', s.id === id));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function startLearning() {
+    document.body.classList.remove('prelaunch');
+    document.getElementById('navTabs').hidden = false;
+    switchTab('materi');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('startLearningButton').addEventListener('click', startLearning);
+  }, { once: true });
+
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input.numeric-input, input[type="number"]') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+    }
+  });
+
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.target));
+  });
+
+  /* ================= 6 STEPS DATA ================= */
+  const stepsData = [
+    {
+      num: "Langkah 01",
+      title: "Identifikasi Kriteria & Bobot",
+      desc: "Tentukan kriteria penilaian (Cj) dan tingkat bobot kepentingannya (wj). Pastikan jumlah seluruh bobot bernilai 1 (atau 100%).",
+      example: "Contoh: Harga (0,40) + Kamera (0,30) + Baterai (0,30) = 1,00."
+    },
+    {
+      num: "Langkah 02",
+      title: "Daftar Alternatif",
+      desc: "Kumpulkan seluruh opsi atau kandidat (Ai) yang akan dibandingkan.",
+      example: "Contoh: Smartphone X, Smartphone Y, dan Smartphone Z."
+    },
+    {
+      num: "Langkah 03",
+      title: "Penilaian Rating",
+      desc: "Berikan skor penilaian untuk setiap alternatif pada masing-masing kriteria (Xij) sesuai kondisi sebenarnya.",
+      example: "Contoh: Smartphone X mendapat skor Harga = 8, Kamera = 7, Baterai = 9."
+    },
+    {
+      num: "Langkah 04",
+      title: "Perkalian Bobot",
+      desc: "Kalikan skor nilai setiap alternatif dengan bobot kriteria yang bersesuaian (rij × wj).",
+      example: "Contoh Smartphone X: (8 × 0,40) = 3,20; (7 × 0,30) = 2,10; (9 × 0,30) = 2,70."
+    },
+    {
+      num: "Langkah 05",
+      title: "Penjumlahan Skor",
+      desc: "Jumlahkan seluruh hasil perkalian bobot pada tiap alternatif untuk mendapatkan skor akhir (Vi).",
+      example: "Contoh Smartphone X: 3,20 + 2,10 + 2,70 = 8,00."
+    },
+    {
+      num: "Langkah 06",
+      title: "Perangkingan",
+      desc: "Urutkan seluruh alternatif dari skor akhir tertinggi ke terendah. Alternatif dengan skor terbesar adalah pilihan terbaik!",
+      example: "Contoh: #1 Smartphone X (8,00), #2 Smartphone Z (7,90), #3 Smartphone Y (7,50)."
+    }
+  ];
+
+  const stepsRow = document.getElementById('stepsRow');
+  const stepDetailBox = document.getElementById('stepDetailBox');
+
+  function renderSteps(activeIdx = 0) {
+    stepsRow.innerHTML = stepsData.map((s, i) => `
+      <button class="step-pill ${i === activeIdx ? 'active' : ''}" onclick="renderSteps(${i})">
+        <span class="step-num">${s.num}</span>
+        <div style="font-family:'Fredoka',sans-serif; font-weight:600; font-size:0.95rem;">${s.title}</div>
+      </button>
+    `).join('');
+
+    const cur = stepsData[activeIdx];
+    stepDetailBox.innerHTML = `
+      <h3 style="margin-bottom:6px;">${cur.num}: ${cur.title}</h3>
+      <p>${cur.desc}</p>
+      <p style="margin-top:8px; font-weight:700; color:#1D3557;">💡 ${cur.example}</p>
+    `;
+  }
+  renderSteps(0);
+
+  /* ================= GUIDED EXERCISES (FROM PPT) ================= */
+  const guidedCases = [
+    {
+      title: "Soal 1: Memilih Smartphone Tanpa Normalisasi",
+      story: "Toko elektronik ingin merekomendasikan smartphone terbaik kepada pelanggan. Semua nilai sudah memakai skala 1–10 dan semakin tinggi nilainya semakin baik.",
+      normalization: false,
+      criteria: [
+        { name: "Efisiensi Harga", weight: 0.40, type: "benefit" },
+        { name: "Kamera", weight: 0.30, type: "benefit" },
+        { name: "Baterai", weight: 0.30, type: "benefit" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [8, 7, 9] },
+        { name: "Alternatif B", scores: [9, 6, 7] },
+        { name: "Alternatif C", scores: [7, 9, 8] }
+      ]
+    },
+    {
+      title: "Soal 2: Memilih Vendor Software House Dengan Normalisasi",
+      story: "Perusahaan memilih vendor software house dengan membandingkan biaya dalam juta rupiah dan nilai kualitas. Biaya yang lebih rendah dan kualitas yang lebih tinggi lebih diutamakan.",
+      normalization: true,
+      criteria: [
+        { name: "Biaya (juta rupiah)", weight: 0.60, type: "cost" },
+        { name: "Kualitas", weight: 0.40, type: "benefit" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [10, 80] },
+        { name: "Alternatif B", scores: [8, 70] },
+        { name: "Alternatif C", scores: [9, 90] }
+      ]
+    }
+  ];
+
+  let currentGuidedIdx = 0;
+
+  function loadGuided(idx, btnEl) {
+    currentGuidedIdx = idx;
+    if (btnEl) {
+      btnEl.parentElement.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+
+    const data = guidedCases[idx];
+    const container = document.getElementById('guidedContainer');
+    const products = data.alternatives.map(alt =>
+      alt.scores.map((score, j) => +(score * data.criteria[j].weight).toFixed(2))
+    );
+    const totals = products.map(row => +row.reduce((sum, value) => sum + value, 0).toFixed(2));
+    const maxScore = Math.max(...totals);
+    const winnerIdx = totals.indexOf(maxScore);
+    const ratingsNarrative = data.alternatives.map(alt =>
+      `${alt.name}: ${alt.scores.map((score, j) => `${data.criteria[j].name} ${score}`).join(', ')}`
+    ).join('; ');
+
+    container.innerHTML = `
+      <div style="background:#FFF8E7; border:2.5px solid var(--border); border-radius:16px; padding:16px;">
+        <h3>${data.title}</h3>
+        <p style="margin-top:4px;">${data.story} Nilai rating tiap alternatif adalah: ${ratingsNarrative}.</p>
+      </div>
+
+      <div class="guided-step">
+        <span class="badge-step">Langkah 1 — Menyusun Tabel Bobot dan Rating Awal</span>
+        <p>Salin bobot dan rating dari cerita soal ke dalam tabel berikut.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kriteria</th>
+                <th>Bobot</th>
+                ${data.alternatives.map(alt => `<th>${alt.name}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${data.criteria.map((criterion, j) => `
+                <tr>
+                  <td>${criterion.name}</td>
+                  <td><input type="number" step="0.01" id="g_weight_${j}" data-ans="${criterion.weight}" placeholder="0.00" aria-label="Bobot ${criterion.name}" /></td>
+                  ${data.alternatives.map((alt, i) => `<td><input type="number" step="1" id="g_rating_${i}_${j}" data-ans="${alt.scores[j]}" placeholder="Rating" aria-label="Rating ${alt.name}, ${criterion.name}" /></td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <button class="btn-action" onclick="checkGuidedStep1()">Periksa</button>
+        <div id="g_fb1" class="feedback"></div>
+      </div>
+
+      <div class="guided-step">
+        <span class="badge-step">Langkah 2 — Perkalian Nilai dan Bobot Tiap Kriteria</span>
+        <p style="font-size:0.92rem; margin-bottom:8px;">Hitung rating &times; bobot pada setiap sel. Contoh format: <strong>8 &times; 0.40 = 3.20</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Alternatif</th>
+                ${data.criteria.map(c => `<th>${c.name} (&times; ${c.weight.toFixed(2)})</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${data.alternatives.map((alt, i) => `
+                <tr>
+                  <td>${alt.name}</td>
+                  ${alt.scores.map((score, j) => `
+                    <td>
+                      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">${score} &times; ${data.criteria[j].weight.toFixed(2)}</div>
+                      <input type="number" step="0.01" id="g_cell_${i}_${j}" data-ans="${products[i][j]}" placeholder="Hasil" aria-label="Hasil perkalian ${alt.name}, ${data.criteria[j].name}" />
+                    </td>
+                  `).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <button class="btn-action" onclick="checkGuidedStep2()">Periksa</button>
+        <div id="g_fb2" class="feedback"></div>
+      </div>
+
+      <div class="guided-step">
+        <span class="badge-step">Langkah 3 — Penjumlahan Step by Step</span>
+        <p style="font-size:0.92rem; margin-bottom:8px;">Isi setiap hasil perkalian sebagai suku penjumlahan, lalu hitung skor akhir <strong>V<sub>i</sub></strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Alternatif</th>
+                <th>Rincian Penjumlahan dan Skor Akhir (V<sub>i</sub>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.alternatives.map((alt, i) => `
+                <tr>
+                  <td>${alt.name}</td>
+                  <td>
+                    ${products[i].map((value, j) => `<input type="number" step="0.01" id="g_sum_${i}_${j}" data-ans="${value}" placeholder="Suku ${j + 1}" aria-label="Suku ${j + 1}, ${alt.name}" />${j < products[i].length - 1 ? ' + ' : ' = '}`).join('')}
+                    <input type="number" step="0.01" id="g_tot_${i}" data-ans="${totals[i]}" placeholder="V${i + 1}" aria-label="Skor akhir ${alt.name}" />
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <button class="btn-action" onclick="checkGuidedStep3()">Periksa</button>
+        <div id="g_fb3" class="feedback"></div>
+      </div>
+
+      <div class="guided-step">
+        <span class="badge-step">Langkah 4 — Perangkingan dan Kesimpulan</span>
+        <p>Pilih alternatif dengan skor akhir tertinggi sebagai pemenang.</p>
+        <div style="margin-top:10px;">
+          <label for="g_winner"><strong>Jadi, alternatif terbaik adalah: </strong></label>
+          <select id="g_winner" data-ans="${winnerIdx}">
+            <option value="">-- Pilih Pemenang --</option>
+            ${data.alternatives.map((alt, i) => `<option value="${i}">${alt.name}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn-action primary" onclick="checkGuidedFinal()">Periksa</button>
+        <div id="g_fb4" class="feedback"></div>
+      </div>
+    `;
+  }
+
+  function setGuidedInput(id, value) {
+    const input = document.getElementById(id);
+    input.value = value;
+    input.classList.remove('wrong');
+    input.classList.add('correct');
+  }
+
+  function checkGuidedStep1() {
+    const data = guidedCases[currentGuidedIdx];
+    let allRight = true;
+    let weightTotal = 0;
+    data.criteria.forEach((criterion, j) => {
+      const input = document.getElementById(`g_weight_${j}`);
+      const value = parseFloat(input.value);
+      weightTotal += Number.isNaN(value) ? 0 : value;
+      const correct = !Number.isNaN(value) && Math.abs(value - criterion.weight) < 0.005;
+      input.classList.toggle('correct', correct);
+      input.classList.toggle('wrong', !correct);
+      allRight = allRight && correct;
+    });
+    data.alternatives.forEach((alt, i) => alt.scores.forEach((score, j) => {
+      const input = document.getElementById(`g_rating_${i}_${j}`);
+      const value = parseFloat(input.value);
+      const correct = !Number.isNaN(value) && Math.abs(value - score) < 0.005;
+      input.classList.toggle('correct', correct);
+      input.classList.toggle('wrong', !correct);
+      allRight = allRight && correct;
+    }));
+    allRight = allRight && Math.abs(weightTotal - 1) < 0.005;
+    const feedback = document.getElementById('g_fb1');
+    feedback.className = `feedback show ${allRight ? 'ok' : 'warn'}`;
+    feedback.textContent = allRight
+      ? 'Bagus! Semua bobot dan rating benar, dan jumlah bobot tepat 1.'
+      : 'Periksa kembali bobot dan rating. Pastikan total seluruh bobot sama dengan 1.';
+  }
+
+  function helpGuidedStep1() {
+    const data = guidedCases[currentGuidedIdx];
+    data.criteria.forEach((criterion, j) => setGuidedInput(`g_weight_${j}`, criterion.weight.toFixed(2)));
+    data.alternatives.forEach((alt, i) => alt.scores.forEach((score, j) => setGuidedInput(`g_rating_${i}_${j}`, score)));
+    const feedback = document.getElementById('g_fb1');
+    feedback.className = 'feedback show ok';
+    feedback.textContent = 'Bobot dan rating sudah diisi dari cerita soal. Lanjutkan ke Langkah 2.';
+  }
+
+  function checkGuidedStep2() {
+    const data = guidedCases[currentGuidedIdx];
+    let allRight = true;
+    data.alternatives.forEach((alt, i) => {
+      alt.scores.forEach((_, j) => {
+        const inp = document.getElementById(`g_cell_${i}_${j}`);
+        const expected = parseFloat(inp.dataset.ans);
+        const val = parseFloat(inp.value);
+        if (!isNaN(val) && Math.abs(val - expected) < 0.015) {
+          inp.classList.remove('wrong');
+          inp.classList.add('correct');
+        } else {
+          inp.classList.remove('correct');
+          inp.classList.add('wrong');
+          allRight = false;
+        }
+      });
+    });
+
+    const fb = document.getElementById('g_fb2');
+    fb.className = 'feedback show ' + (allRight ? 'ok' : 'warn');
+    fb.innerHTML = allRight
+      ? '🎉 Hebat! Semua perkalian bobot sudah benar. Lanjut ke Langkah 3 untuk menjumlahkannya!'
+      : '🧐 Masih ada kotak merah yang belum tepat. Cek kembali hasil perkalian nilai × bobotnya ya!';
+  }
+
+  function helpGuidedStep2() {
+    const data = guidedCases[currentGuidedIdx];
+    data.alternatives.forEach((alt, i) => {
+      alt.scores.forEach((_, j) => {
+        const inp = document.getElementById(`g_cell_${i}_${j}`);
+        setGuidedInput(inp.id, parseFloat(inp.dataset.ans).toFixed(2));
+      });
+    });
+    const fb = document.getElementById('g_fb2');
+    fb.className = 'feedback show ok';
+    fb.textContent = 'Semua hasil perkalian sudah diisi. Sekarang jumlahkan setiap baris di Langkah 3.';
+  }
+
+  function checkGuidedStep3() {
+    const data = guidedCases[currentGuidedIdx];
+    let allRight = true;
+    data.alternatives.forEach((alt, i) => {
+      let total = 0;
+      alt.scores.forEach((_, j) => {
+        const input = document.getElementById(`g_sum_${i}_${j}`);
+        const expected = parseFloat(input.dataset.ans);
+        const value = parseFloat(input.value);
+        const correct = !Number.isNaN(value) && Math.abs(value - expected) < 0.015;
+        input.classList.toggle('correct', correct);
+        input.classList.toggle('wrong', !correct);
+        allRight = allRight && correct;
+        total += expected;
+      });
+      const totalInput = document.getElementById(`g_tot_${i}`);
+      const totalValue = parseFloat(totalInput.value);
+      const totalCorrect = !Number.isNaN(totalValue) && Math.abs(totalValue - total) < 0.015;
+      totalInput.classList.toggle('correct', totalCorrect);
+      totalInput.classList.toggle('wrong', !totalCorrect);
+      allRight = allRight && totalCorrect;
+    });
+    const feedback = document.getElementById('g_fb3');
+    feedback.className = `feedback show ${allRight ? 'ok' : 'warn'}`;
+    feedback.textContent = allRight
+      ? 'Tepat! Setiap suku dan skor akhir sudah benar. Lanjutkan ke perangkingan.'
+      : 'Ada suku atau jumlah yang belum tepat. Periksa setiap kotak penjumlahan.';
+  }
+
+  function helpGuidedStep3() {
+    const data = guidedCases[currentGuidedIdx];
+    data.alternatives.forEach((alt, i) => {
+      alt.scores.forEach((_, j) => {
+        const input = document.getElementById(`g_sum_${i}_${j}`);
+        setGuidedInput(input.id, parseFloat(input.dataset.ans).toFixed(2));
+      });
+      const totalInput = document.getElementById(`g_tot_${i}`);
+      const total = alt.scores.reduce((sum, score, j) => sum + score * data.criteria[j].weight, 0);
+      setGuidedInput(totalInput.id, total.toFixed(2));
+    });
+    const feedback = document.getElementById('g_fb3');
+    feedback.className = 'feedback show ok';
+    feedback.textContent = 'Rincian penjumlahan dan skor akhir sudah diisi untuk semua alternatif.';
+  }
+
+  function checkGuidedFinal() {
+    const data = guidedCases[currentGuidedIdx];
+    const sel = document.getElementById('g_winner');
+    const winOk = sel.value !== "" && parseInt(sel.value) === parseInt(sel.dataset.ans);
+    const fb = document.getElementById('g_fb4');
+
+    if (winOk) {
+      const winnerName = data.alternatives[parseInt(sel.dataset.ans)].name;
+      fb.className = 'feedback show ok';
+      fb.innerHTML = `🏆 Benar! <strong>${winnerName}</strong> memiliki skor tertinggi dan menjadi alternatif terbaik.`;
+    } else {
+      fb.className = 'feedback show warn';
+      fb.textContent = 'Belum tepat. Bandingkan skor akhir semua alternatif, lalu pilih skor tertinggi.';
+    }
+  }
+
+  function helpGuidedStep4() {
+    const sel = document.getElementById('g_winner');
+    sel.value = sel.dataset.ans;
+    const fb = document.getElementById('g_fb4');
+    fb.className = 'feedback show ok';
+    fb.textContent = 'Pilihan dengan skor tertinggi sudah dipilih.';
+  }
+
+  /* ================= SOLO EXERCISES ================= */
+  const soloCases = [
+    {
+      title: "Soal 1: Kafe Belajar Tanpa Normalisasi (Mudah)",
+      story: "Pilih kafe yang paling cocok untuk belajar kelompok. Semua kriteria sudah dinilai pada skala 1–10 dan semakin tinggi semakin baik.",
+      normalization: false,
+      criteria: [
+        { name: "Keterjangkauan Menu", weight: 0.40, type: "benefit" },
+        { name: "WiFi", weight: 0.35, type: "benefit" },
+        { name: "Kenyamanan", weight: 0.25, type: "benefit" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [8, 9, 7] },
+        { name: "Alternatif B", scores: [7, 8, 9] },
+        { name: "Alternatif C", scores: [9, 7, 8] }
+      ]
+    },
+    {
+      title: "Soal 2: Lokasi Cabang Tanpa Normalisasi (Menengah)",
+      story: "Sebuah usaha membandingkan beberapa lokasi untuk membuka cabang baru. Seluruh kriteria telah diberi rating seragam 1–10, dengan nilai tinggi menunjukkan lokasi yang lebih baik.",
+      normalization: false,
+      criteria: [
+        { name: "Keterjangkauan Sewa", weight: 0.30, type: "benefit" },
+        { name: "Akses", weight: 0.30, type: "benefit" },
+        { name: "Potensi Pengunjung", weight: 0.25, type: "benefit" },
+        { name: "Keamanan", weight: 0.15, type: "benefit" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [6, 8, 7, 9] },
+        { name: "Alternatif B", scores: [8, 6, 9, 7] },
+        { name: "Alternatif C", scores: [7, 7, 6, 8] }
+      ]
+    },
+    {
+      level: "Level Sulit",
+      title: "Soal 3: Memilih Laptop Dengan Normalisasi (Mudah)",
+      story: "Bandingkan laptop dengan harga dalam juta rupiah, skor kinerja, dan daya tahan baterai dalam jam. Pilih laptop yang paling seimbang berdasarkan bobot kriteria.",
+      normalization: true,
+      criteria: [
+        { name: "Harga (juta rupiah)", weight: 0.50, type: "cost" },
+        { name: "Kinerja", weight: 0.30, type: "benefit" },
+        { name: "Baterai (jam)", weight: 0.20, type: "benefit" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [12, 80, 8] },
+        { name: "Alternatif B", scores: [10, 90, 7] },
+        { name: "Alternatif C", scores: [11, 85, 10] }
+      ]
+    },
+    {
+      title: "Soal 4: Memilih Supplier Dengan Normalisasi (Menengah)",
+      story: "Pabrik memilih supplier berdasarkan biaya, kualitas bahan, dan lama pengiriman. Biaya serta waktu yang lebih rendah menguntungkan, sedangkan kualitas yang lebih tinggi lebih baik.",
+      normalization: true,
+      criteria: [
+        { name: "Biaya (juta rupiah)", weight: 0.40, type: "cost" },
+        { name: "Kualitas bahan", weight: 0.35, type: "benefit" },
+        { name: "Lama pengiriman (hari)", weight: 0.25, type: "cost" }
+      ],
+      alternatives: [
+        { name: "Alternatif A", scores: [10, 80, 5] },
+        { name: "Alternatif B", scores: [8, 70, 7] },
+        { name: "Alternatif C", scores: [9, 90, 6] }
+      ]
+    }
+  ];
+
+  let currentSoloIdx = 0;
+
+  function loadSolo(idx, btnEl) {
+    currentSoloIdx = idx;
+    if (btnEl) {
+      btnEl.parentElement.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+
+    const data = soloCases[idx];
+    const totals = data.alternatives.map(alt =>
+      +(alt.scores.reduce((sum, s, j) => sum + s * data.criteria[j].weight, 0)).toFixed(2)
+    );
+    const maxScore = Math.max(...totals);
+    const winnerIdx = totals.indexOf(maxScore);
+
+    const container = document.getElementById('soloContainer');
+    container.innerHTML = `
+      <div style="background:#EEF6FF; border:2.5px solid var(--border); border-radius:16px; padding:16px;">
+        <h3>${data.title}</h3>
+        <p style="margin-top:4px;">${data.story}</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Alternatif</th>
+              ${data.criteria.map(c => `<th>${c.name}<br>(${c.weight.toFixed(2)})</th>`).join('')}
+              <th style="background:#4ECDC4;">Skor Akhir (V<sub>i</sub>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.alternatives.map((alt, i) => `
+              <tr>
+                <td>${alt.name}</td>
+                ${alt.scores.map(sc => `<td>${sc}</td>`).join('')}
+                <td style="background:#F2FCFB;">
+                  <input type="number" step="0.01" id="s_tot_${i}" data-ans="${totals[i]}" placeholder="0.00" />
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="s_winner"><strong>Kesimpulan Alternatif Terbaik: </strong></label>
+        <select id="s_winner" data-ans="${winnerIdx}">
+          <option value="">-- Pilih Jawabanmu --</option>
+          ${data.alternatives.map((alt, i) => `<option value="${i}">${alt.name}</option>`).join('')}
+        </select>
+      </div>
+
+      <button class="btn-action primary" onclick="checkSolo()">Periksa</button>
+      <button class="btn-action accent" onclick="revealSoloSolution()">Lihat Pembahasan 📖</button>
+
+      <div id="s_fb" class="feedback"></div>
+      <div id="s_solution" class="guided-step" style="display:none;"></div>
+    `;
+  }
+
+  function checkSolo() {
+    const data = soloCases[currentSoloIdx];
+    let allScoresOk = true;
+
+    data.alternatives.forEach((_, i) => {
+      const inp = document.getElementById(`s_tot_${i}`);
+      const expected = parseFloat(inp.dataset.ans);
+      const val = parseFloat(inp.value);
+      if (!isNaN(val) && Math.abs(val - expected) < 0.015) {
+        inp.classList.remove('wrong');
+        inp.classList.add('correct');
+      } else {
+        inp.classList.remove('correct');
+        inp.classList.add('wrong');
+        allScoresOk = false;
+      }
+    });
+
+    const sel = document.getElementById('s_winner');
+    const winOk = sel.value !== "" && parseInt(sel.value) === parseInt(sel.dataset.ans);
+    const fb = document.getElementById('s_fb');
+
+    if (allScoresOk && winOk) {
+      const winnerName = data.alternatives[parseInt(sel.dataset.ans)].name;
+      fb.className = 'feedback show ok';
+      fb.innerHTML = `🥳 Luar biasa! Kamu berhasil menyelesaikan soal ${data.level} secara mandiri! <strong>${winnerName}</strong> adalah pemenangnya.`;
+    } else {
+      fb.className = 'feedback show warn';
+      fb.innerHTML = '🔍 Belum semua tepat! Cek kembali kotak skor akhir (V<sub>i</sub>) yang berwarna merah atau pilihan alternatif terbaiknya.';
+    }
+  }
+
+  function revealSoloSolution() {
+    const data = soloCases[currentSoloIdx];
+    const solBox = document.getElementById('s_solution');
+
+    const lines = data.alternatives.map(alt => {
+      const parts = alt.scores.map((sc, j) => `(${sc} &times; ${data.criteria[j].weight.toFixed(2)})`);
+      const products = alt.scores.map((sc, j) => +(sc * data.criteria[j].weight).toFixed(2));
+      const total = +(products.reduce((a, b) => a + b, 0)).toFixed(2);
+      return {
+        name: alt.name,
+        total,
+        text: `<strong>${alt.name}</strong> = ${parts.join(' + ')} = ${products.map(p => p.toFixed(2)).join(' + ')} = <strong>${total.toFixed(2)}</strong>`
+      };
+    });
+
+    const sorted = [...lines].sort((a, b) => b.total - a.total);
+
+    solBox.style.display = 'block';
+    solBox.innerHTML = `
+      <span class="badge-step">Pembahasan Lengkap</span>
+      ${lines.map(l => `<p style="margin-bottom:6px;">${l.text}</p>`).join('')}
+      <p style="margin-top:10px; padding-top:8px; border-top:2px dashed var(--border);">
+        <strong>Urutan Peringkat:</strong> ${sorted.map((s, idx) => `#${idx + 1} ${s.name} (${s.total.toFixed(2)})`).join(' &rarr; ')}
+      </p>
+    `;
+  }
+
+  function exerciseData(mode) {
+    return mode === 'guided' ? guidedCases[currentGuidedIdx] : soloCases[currentSoloIdx];
+  }
+
+  function exercisePrefix(mode) {
+    return mode === 'guided' ? 'g' : 's';
+  }
+
+  function exerciseStageMap(data) {
+    return data.normalization
+      ? { input: 1, normalization: 2, product: 3, sum: 4, rank: 5 }
+      : { input: 1, product: 2, sum: 3, rank: 4 };
+  }
+
+  function exerciseResults(data) {
+    const normalized = data.criteria.map((criterion, j) => {
+      const values = data.alternatives.map(alternative => alternative.scores[j]);
+      if (!data.normalization) return values;
+      const boundary = criterion.type === 'cost' ? Math.min(...values) : Math.max(...values);
+      return values.map(value => criterion.type === 'cost' ? boundary / value : value / boundary);
+    });
+    const products = data.alternatives.map((_, i) => data.criteria.map((criterion, j) =>
+      +(normalized[j][i] * criterion.weight).toFixed(2)
+    ));
+    const totals = products.map(row => +row.reduce((sum, value) => sum + value, 0).toFixed(2));
+    return { normalized, products, totals, winnerIdx: totals.indexOf(Math.max(...totals)) };
+  }
+
+  function renderExercise(mode) {
+    const data = exerciseData(mode);
+    const prefix = exercisePrefix(mode);
+    const container = document.getElementById(mode === 'guided' ? 'guidedContainer' : 'soloContainer');
+    const guided = mode === 'guided';
+    const stageMap = exerciseStageMap(data);
+    const checkButton = step =>
+      `<button class="btn-action ${step === stageMap.rank ? 'primary' : ''}" onclick="checkExercise('${mode}', ${step})">Periksa</button>
+      <button class="btn-action accent" id="${prefix}_explain_button${step}" onclick="showExerciseExplanation('${mode}', ${step})" hidden>Lihat Pembahasan</button>
+      <div id="${prefix}_explanation${step}" class="note-box" hidden></div>`;
+    const stage = (step, title, content) =>
+      `<div class="guided-step exercise-stage" data-step="${step}"${step > 1 ? ' hidden' : ''}>
+        <span class="badge-step">Langkah ${step} — ${title}</span>${content}
+      </div>`;
+    const criteriaList = data.criteria.map(criterion =>
+      `<li><strong>${criterion.name}:</strong> Bobot ${criterion.weight.toFixed(2)} (${criterion.type === 'cost' ? 'Cost' : 'Benefit'})</li>`
+    ).join('');
+    const alternativeList = data.alternatives.map(alternative =>
+      `<li><strong>${alternative.name}:</strong> ${alternative.scores.map((score, j) => `${data.criteria[j].name} = ${score}`).join(', ')}</li>`
+    ).join('');
+
+    const stageMarkup = [stage(stageMap.input, 'Input Data Awal', `
+      <p>Isi bobot, jenis kriteria, dan nilai awal berdasarkan daftar soal.</p>
+      <div class="table-wrap"><table><thead><tr>
+        <th>Kriteria</th><th>Bobot</th><th>Jenis</th>
+        ${data.alternatives.map(alternative => `<th>${alternative.name}</th>`).join('')}
+      </tr></thead><tbody>
+        ${data.criteria.map((criterion, j) => `<tr>
+          <td>${criterion.name}</td>
+          <td><input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_weight_${j}" placeholder="0.00" aria-label="Bobot ${criterion.name}" /></td>
+          <td><select id="${prefix}_type_${j}" aria-label="Jenis kriteria ${criterion.name}"><option value="">Pilih</option><option value="benefit">Benefit</option><option value="cost">Cost</option></select></td>
+          ${data.alternatives.map((alternative, i) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_rating_${i}_${j}" placeholder="Nilai awal" aria-label="Nilai awal ${alternative.name}, ${criterion.name}" /></td>`).join('')}
+        </tr>`).join('')}
+      </tbody></table></div>
+      ${checkButton(stageMap.input)}
+      <div id="${prefix}_fb${stageMap.input}" class="feedback"></div>
+    `)];
+
+    if (data.normalization) {
+      stageMarkup.push(stage(stageMap.normalization, 'Normalisasi Nilai menjadi rij', `
+        <p>Benefit: Xij / Max(Xij). Cost: Min(Xij) / Xij.</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>
+          ${data.criteria.map(criterion => `<th>${criterion.name}<br>${criterion.type === 'cost' ? 'Min / Xij' : 'Xij / Max'}</th>`).join('')}
+        </tr></thead><tbody>
+          ${data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td>
+            ${data.criteria.map((criterion, j) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_norm_${i}_${j}" placeholder="rij" aria-label="Normalisasi ${alternative.name}, ${criterion.name}" /></td>`).join('')}
+          </tr>`).join('')}
+        </tbody></table></div>
+        ${checkButton(stageMap.normalization)}
+        <div id="${prefix}_fb${stageMap.normalization}" class="feedback"></div>
+      `));
+    }
+
+    const productSymbol = data.normalization ? 'rij' : 'Xij';
+    stageMarkup.push(stage(stageMap.product, 'Perkalian Nilai dengan Bobot', `
+      <p>Kalikan setiap ${productSymbol} dengan bobot kriteria untuk mendapatkan kontribusi skor.</p>
+      <div class="table-wrap"><table><thead><tr><th>Alternatif</th>
+        ${data.criteria.map(criterion => `<th>${criterion.name}<br>${productSymbol} × wj</th>`).join('')}
+      </tr></thead><tbody>
+        ${data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td>
+          ${data.criteria.map((criterion, j) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_product_${i}_${j}" placeholder="Hasil" aria-label="Hasil perkalian ${alternative.name}, ${criterion.name}" /></td>`).join('')}
+        </tr>`).join('')}
+      </tbody></table></div>
+      ${checkButton(stageMap.product)}
+      <div id="${prefix}_fb${stageMap.product}" class="feedback"></div>
+    `));
+
+    stageMarkup.push(stage(stageMap.sum, 'Penjumlahan Suku demi Suku hingga Vi', `
+      <p>Isi setiap kontribusi sebagai suku penjumlahan, lalu hitung skor akhir Vi.</p>
+      <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Rincian Penjumlahan</th></tr></thead><tbody>
+        ${data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td><td>
+          ${data.criteria.map((criterion, j) => `<input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_sum_${i}_${j}" placeholder="Suku ${j + 1}" aria-label="Suku ${j + 1}, ${alternative.name}" />${j < data.criteria.length - 1 ? ' + ' : ' = '}`).join('')}
+          <input type="text" inputmode="decimal" class="numeric-input" id="${prefix}_total_${i}" placeholder="Vi" aria-label="Skor akhir ${alternative.name}" />
+        </td></tr>`).join('')}
+      </tbody></table></div>
+      ${checkButton(stageMap.sum)}
+      <div id="${prefix}_fb${stageMap.sum}" class="feedback"></div>
+    `));
+
+    stageMarkup.push(stage(stageMap.rank, 'Perangkingan dan Kesimpulan', `
+      <p>Pilih alternatif dengan skor akhir tertinggi sebagai pemenang.</p>
+      <label for="${prefix}_winner"><strong>Alternatif terbaik: </strong></label>
+      <select id="${prefix}_winner"><option value="">Pilih alternatif</option>
+        ${data.alternatives.map((alternative, i) => `<option value="${i}">${alternative.name}</option>`).join('')}
+      </select>
+      ${checkButton(stageMap.rank)}
+      <div id="${prefix}_fb${stageMap.rank}" class="feedback"></div>
+      ${guided ? '' : `<button class="btn-action accent" id="s_solution_button" onclick="revealExerciseSolution()" hidden>Tampilkan Pembahasan Lengkap 📖</button><div id="s_solution" class="guided-step" style="display:none;"></div>`}
+    `));
+
+    container.innerHTML = `
+      <div class="case-overview" style="background:${guided ? '#FFF8E7' : '#EEF6FF'};">
+        <h3>${data.title}</h3>
+        <p>${data.story}</p>
+        <div class="case-facts">
+          <section class="case-fact"><h4>Kriteria dan Bobot</h4><ul class="case-list">${criteriaList}</ul></section>
+          <section class="case-fact"><h4>Nilai Awal Alternatif</h4><ul class="case-list">${alternativeList}</ul></section>
+        </div>
+      </div>
+      ${stageMarkup.join('')}
+    `;
+
+    container.querySelectorAll('.exercise-stage').forEach(currentStage => {
+      const step = Number(currentStage.dataset.step);
+      currentStage.querySelectorAll('input, select').forEach(field => {
+        field.addEventListener('input', () => lockFollowingStages(mode, step));
+        field.addEventListener('change', () => lockFollowingStages(mode, step));
+      });
+    });
+  }
+
+  function lockFollowingStages(mode, completedStep) {
+    const container = document.getElementById(mode === 'guided' ? 'guidedContainer' : 'soloContainer');
+    container.querySelectorAll('.exercise-stage').forEach(stage => {
+      if (Number(stage.dataset.step) > completedStep) stage.hidden = true;
+    });
+    const prefix = exercisePrefix(mode);
+    const feedback = document.getElementById(`${prefix}_fb${completedStep}`);
+    feedback.className = 'feedback';
+    feedback.textContent = '';
+    document.getElementById(`${prefix}_explain_button${completedStep}`).hidden = true;
+    document.getElementById(`${prefix}_explanation${completedStep}`).hidden = true;
+  }
+
+  function setExerciseFeedback(mode, step, correct, message) {
+    const feedback = document.getElementById(`${exercisePrefix(mode)}_fb${step}`);
+    feedback.className = `feedback show ${correct ? 'ok' : 'warn'}`;
+    feedback.textContent = message;
+  }
+
+  function validateExerciseField(input, expected, tolerance = 0.015) {
+    const value = parseExerciseNumber(input.value);
+    const correct = Number.isFinite(value) && Math.abs(value - expected) < tolerance;
+    input.classList.toggle('correct', correct);
+    input.classList.toggle('wrong', !correct);
+    return correct;
+  }
+
+  function parseExerciseNumber(value) {
+    const normalized = String(value).trim().replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return Number.NaN;
+    return Number(normalized);
+  }
+
+  function checkExercise(mode, step) {
+    const data = exerciseData(mode);
+    const prefix = exercisePrefix(mode);
+    const stageMap = exerciseStageMap(data);
+    const { normalized, products, totals, winnerIdx } = exerciseResults(data);
+    const stageName = Object.keys(stageMap).find(name => stageMap[name] === step);
+    let correct = true;
+    let message = '';
+
+    if (stageName === 'input') {
+      let weightTotal = 0;
+      data.criteria.forEach((criterion, j) => {
+        const weightInput = document.getElementById(`${prefix}_weight_${j}`);
+        const weight = parseExerciseNumber(weightInput.value);
+        weightTotal += Number.isFinite(weight) ? weight : 0;
+        correct = validateExerciseField(weightInput, criterion.weight, 0.005) && correct;
+        const typeInput = document.getElementById(`${prefix}_type_${j}`);
+        const typeCorrect = typeInput.value === (criterion.type || 'benefit');
+        typeInput.classList.toggle('correct', typeCorrect);
+        typeInput.classList.toggle('wrong', !typeCorrect);
+        correct = typeCorrect && correct;
+      });
+      data.alternatives.forEach((alternative, i) => alternative.scores.forEach((score, j) => {
+        correct = validateExerciseField(document.getElementById(`${prefix}_rating_${i}_${j}`), score) && correct;
+      }));
+      correct = Math.abs(weightTotal - 1) < 0.005 && correct;
+      message = correct
+        ? data.normalization
+          ? 'Data awal, jenis kriteria, dan total bobot sudah benar. Tahap normalisasi terbuka.'
+          : 'Data awal, jenis kriteria, dan total bobot sudah benar. Tahap perkalian terbuka.'
+        : 'Periksa bobot, jenis Benefit/Cost, nilai awal, dan pastikan total bobot = 1.';
+    } else if (stageName === 'normalization' || stageName === 'product') {
+      data.alternatives.forEach((alternative, i) => data.criteria.forEach((criterion, j) => {
+        const expected = stageName === 'normalization' ? normalized[j][i] : products[i][j];
+        const fieldId = stageName === 'normalization' ? `${prefix}_norm_${i}_${j}` : `${prefix}_product_${i}_${j}`;
+        correct = validateExerciseField(document.getElementById(fieldId), expected) && correct;
+      }));
+      if (stageName === 'normalization') {
+        message = correct
+          ? 'Semua nilai normalisasi benar. Tahap perkalian bobot terbuka.'
+          : 'Masih ada nilai rij yang belum tepat. Cek kembali batas Max atau Min dan rumus jenis kriterianya.';
+      } else {
+        message = correct
+          ? 'Semua hasil perkalian benar. Tahap penjumlahan terbuka.'
+          : 'Periksa kembali setiap hasil perkalian nilai dengan bobot.';
+      }
+    } else if (stageName === 'sum') {
+      data.alternatives.forEach((alternative, i) => {
+        products[i].forEach((product, j) => {
+          correct = validateExerciseField(document.getElementById(`${prefix}_sum_${i}_${j}`), product) && correct;
+        });
+        correct = validateExerciseField(document.getElementById(`${prefix}_total_${i}`), totals[i]) && correct;
+      });
+      message = correct
+        ? 'Semua suku dan skor Vi benar. Tahap perangkingan terbuka.'
+        : 'Periksa setiap suku penjumlahan dan hasil akhirnya Vi.';
+    } else {
+      const winner = document.getElementById(`${prefix}_winner`);
+      correct = Number.parseInt(winner.value, 10) === winnerIdx;
+      winner.classList.toggle('correct', correct);
+      winner.classList.toggle('wrong', !correct);
+      message = correct
+        ? `Benar. ${data.alternatives[winnerIdx].name} memiliki skor tertinggi dan menjadi peringkat 1.`
+        : 'Bandingkan semua skor Vi, lalu pilih alternatif dengan skor tertinggi.';
+    }
+
+    const feedbackMessage = correct
+      ? message
+      : `${message} Perbaiki isian terlebih dahulu atau klik “Lihat Pembahasan”, lalu tekan “Periksa” kembali.`;
+    setExerciseFeedback(mode, step, correct, feedbackMessage);
+    const explanationButton = document.getElementById(`${prefix}_explain_button${step}`);
+    const explanation = document.getElementById(`${prefix}_explanation${step}`);
+    explanationButton.hidden = correct;
+    if (correct) {
+      explanation.hidden = true;
+      explanation.innerHTML = '';
+    }
+    if (correct && step < stageMap.rank) {
+      const nextStage = document.querySelector(`#${mode === 'guided' ? 'guidedContainer' : 'soloContainer'} [data-step="${step + 1}"]`);
+      nextStage.hidden = false;
+    }
+    if (correct && step === stageMap.rank && mode === 'solo') {
+      document.getElementById('s_solution_button').hidden = false;
+    }
+  }
+
+  function showExerciseExplanation(mode, step) {
+    const data = exerciseData(mode);
+    const prefix = exercisePrefix(mode);
+    const stageMap = exerciseStageMap(data);
+    const stageName = Object.keys(stageMap).find(name => stageMap[name] === step);
+    const { normalized, products, totals } = exerciseResults(data);
+    const explanation = document.getElementById(`${prefix}_explanation${step}`);
+
+    if (stageName === 'input') {
+      const headings = data.criteria.map(criterion => `<th>${criterion.name}<br>${criterion.weight.toFixed(2)} (${criterion.type === 'cost' ? 'Cost' : 'Benefit'})</th>`).join('');
+      const rows = data.alternatives.map(alternative => `<tr><td>${alternative.name}</td>${alternative.scores.map(score => `<td>${score}</td>`).join('')}</tr>`).join('');
+      explanation.innerHTML = `<strong>Data yang tercantum pada soal:</strong><div class="table-wrap"><table><thead><tr><th>Alternatif</th>${headings}</tr></thead><tbody>${rows}</tbody></table></div><p>Pastikan bobot yang dimasukkan berjumlah 1,00 dan jenis kriterianya sesuai.</p>`;
+    } else if (stageName === 'normalization') {
+      const rows = data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td>${data.criteria.map((criterion, j) => `<td>${formatFlowNumber(normalized[j][i])}</td>`).join('')}</tr>`).join('');
+      explanation.innerHTML = `<strong>Hasil normalisasi:</strong><p>Benefit = Xij / Max(Xij); Cost = Min(Xij) / Xij.</p><div class="table-wrap"><table><thead><tr><th>Alternatif</th>${data.criteria.map(criterion => `<th>${criterion.name} (rij)</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else if (stageName === 'product') {
+      const rows = data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td>${products[i].map((product, j) => `<td>${formatFlowNumber(normalized[j][i])} × ${formatFlowNumber(data.criteria[j].weight)} = ${formatFlowNumber(product)}</td>`).join('')}</tr>`).join('');
+      explanation.innerHTML = `<strong>Hasil perkalian nilai dan bobot:</strong><div class="table-wrap"><table><thead><tr><th>Alternatif</th>${data.criteria.map(criterion => `<th>${criterion.name}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else if (stageName === 'sum') {
+      const rows = data.alternatives.map((alternative, i) => `<tr><td>${alternative.name}</td><td>${products[i].map(product => product.toFixed(2)).join(' + ')} = <strong>${totals[i].toFixed(2)}</strong></td></tr>`).join('');
+      explanation.innerHTML = `<strong>Penjumlahan setiap suku:</strong><div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Perhitungan Vi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else {
+      const ranking = data.alternatives.map((alternative, i) => ({ name: alternative.name, total: totals[i] })).sort((a, b) => b.total - a.total);
+      explanation.innerHTML = `<strong>Urutan skor tertinggi ke terendah:</strong><ol class="case-list">${ranking.map(item => `<li>${item.name}: ${item.total.toFixed(2)}</li>`).join('')}</ol>`;
+    }
+    explanation.hidden = false;
+  }
+
+  function loadGuided(idx, btnEl) {
+    currentGuidedIdx = idx;
+    if (btnEl) {
+      btnEl.parentElement.querySelectorAll('.lvl-btn').forEach(button => button.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+    renderExercise('guided');
+  }
+
+  function loadSolo(idx, btnEl) {
+    currentSoloIdx = idx;
+    if (btnEl) {
+      btnEl.parentElement.querySelectorAll('.lvl-btn').forEach(button => button.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+    renderExercise('solo');
+  }
+
+  function revealExerciseSolution() {
+    const data = exerciseData('solo');
+    const { normalized, products, totals } = exerciseResults(data);
+    const ranking = data.alternatives.map((alternative, i) => ({ name: alternative.name, total: totals[i] }))
+      .sort((a, b) => b.total - a.total);
+    const dataHeaders = data.criteria.map(criterion =>
+      `<th>${criterion.name}<br>${criterion.weight.toFixed(2)} (${criterion.type === 'cost' ? 'Cost' : 'Benefit'})</th>`
+    ).join('');
+    const dataRows = data.alternatives.map((alternative, i) =>
+      `<tr><td>${alternative.name}</td>${alternative.scores.map(score => `<td>${score}</td>`).join('')}</tr>`
+    ).join('');
+    const normalizationRows = data.alternatives.map((alternative, i) =>
+      `<tr><td>${alternative.name}</td>${data.criteria.map((criterion, j) => `<td>${formatFlowNumber(normalized[j][i])}</td>`).join('')}</tr>`
+    ).join('');
+    const productHeaders = data.criteria.map(criterion => `<th>${criterion.name} × ${criterion.weight.toFixed(2)}</th>`).join('');
+    const productRows = data.alternatives.map((alternative, i) =>
+      `<tr><td>${alternative.name}</td>${products[i].map((product, j) => `<td>${formatFlowNumber(normalized[j][i])} × ${formatFlowNumber(data.criteria[j].weight)} = ${formatFlowNumber(product)}</td>`).join('')}</tr>`
+    ).join('');
+    const sumRows = data.alternatives.map((alternative, i) =>
+      `<tr><td>${alternative.name}</td><td>${products[i].map(product => product.toFixed(2)).join(' + ')} = <strong>${totals[i].toFixed(2)}</strong></td></tr>`
+    ).join('');
+    const rankingRows = ranking.map(item => `<li><strong>${item.name}</strong> — ${item.total.toFixed(2)}</li>`).join('');
+    const solution = document.getElementById('s_solution');
+    solution.style.display = 'block';
+    solution.innerHTML = `
+      <span class="badge-step">Pembahasan Lengkap</span>
+      <section class="solution-step"><h4>Langkah 1: Data Awal dan Bobot</h4>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>${dataHeaders}</tr></thead><tbody>${dataRows}</tbody></table></div>
+      </section>
+      ${data.normalization ? `<section class="solution-step"><h4>Langkah 2: Normalisasi Matriks</h4>
+        <p>Benefit = Xij / Max(Xij); Cost = Min(Xij) / Xij.</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>${data.criteria.map(criterion => `<th>${criterion.name} (rij)</th>`).join('')}</tr></thead><tbody>${normalizationRows}</tbody></table></div>
+      </section>` : ''}
+      <section class="solution-step"><h4>Langkah ${data.normalization ? 3 : 2}: Perkalian Nilai dengan Bobot</h4>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>${productHeaders}</tr></thead><tbody>${productRows}</tbody></table></div>
+      </section>
+      <section class="solution-step"><h4>Langkah ${data.normalization ? 4 : 3}: Penjumlahan Suku demi Suku hingga Vi</h4>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Perhitungan Vi</th></tr></thead><tbody>${sumRows}</tbody></table></div>
+      </section>
+      <section class="solution-step"><h4>Langkah ${data.normalization ? 5 : 4}: Urutan Peringkat</h4>
+        <ol class="case-list">${rankingRows}</ol>
+      </section>`;
+  }
+
+  const independentCases = [
+    {
+      title: "Soal 2 — Pilih Paket Internet",
+      story: "Tentukan kriteria dan bobotmu sendiri untuk memilih paket internet terbaik.",
+      alternatives: ["Alternatif A", "Alternatif B", "Alternatif C"],
+      normalization: false
+    },
+    {
+      title: "Soal 3 — Pilih Tempat Magang",
+      story: "Susun kriteria penilaianmu sendiri untuk memilih tempat magang terbaik.",
+      alternatives: ["Alternatif A", "Alternatif B", "Alternatif C"],
+      normalization: false
+    },
+    {
+      title: "Soal 5 — Pilih Kendaraan Operasional",
+      story: "Tentukan kriteria, jenis Benefit/Cost, bobot, dan normalisasi untuk memilih kendaraan operasional.",
+      alternatives: ["Alternatif A", "Alternatif B", "Alternatif C"],
+      normalization: true
+    },
+    {
+      title: "Soal 6 — Pilih Mitra Event",
+      story: "Susun kriteria sendiri untuk memilih mitra event, lalu normalisasi dan hitung skor akhirnya.",
+      alternatives: ["Alternatif A", "Alternatif B", "Alternatif C"],
+      normalization: true
+    }
+  ];
+
+  let independentState = null;
+
+  function parseIndependentNumber(value) {
+    return parseExerciseNumber(value);
+  }
+
+  function loadUnifiedExercise(index, btnEl) {
+    if (btnEl) {
+      btnEl.parentElement.querySelectorAll('.lvl-btn').forEach(button => button.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+
+    const guidedContainer = document.getElementById('guidedContainer');
+    const independentContainer = document.getElementById('independentContainer');
+    if (index === 0) {
+      guidedContainer.hidden = false;
+      independentContainer.hidden = true;
+      loadGuided(0);
+    } else if (index === 3) {
+      guidedContainer.hidden = false;
+      independentContainer.hidden = true;
+      loadGuided(1);
+    } else {
+      guidedContainer.hidden = true;
+      independentContainer.hidden = false;
+      renderIndependent(index);
+    }
+  }
+
+  function renderIndependent(index) {
+    const data = independentCases[index - 1];
+    independentState = null;
+    const container = document.getElementById('independentContainer');
+    container.innerHTML = `
+      <div class="case-overview" style="background:#EEF6FF;">
+        <h3>${data.title}</h3>
+        <p>${data.story}</p>
+        <div class="decision-tip">
+          <strong>Aturan soal:</strong> gunakan 3–4 kriteria; setiap bobot minimal 0,10 dan maksimal 0,50;
+          tentukan tiap kriteria sebagai <strong>Benefit</strong> atau <strong>Cost</strong>;
+          jumlah seluruh bobot kriteria aktif harus tepat <strong>1,00 (100%)</strong>.
+        </div>
+      </div>
+
+      <div class="guided-step exercise-stage" data-independent-stage="1">
+        <span class="badge-step">Tahap 1 — Tentukan Kriteria, Bobot, Jenis, dan Nilai</span>
+        <p>Beri nama pada 3 atau 4 kriteria, isi bobot, pilih Benefit/Cost, lalu isi nilai ketiga alternatif.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Nama Kriteria</th><th>Bobot</th><th>Jenis</th>
+            ${data.alternatives.map(name => `<th>${name}</th>`).join('')}
+          </tr></thead>
+          <tbody>
+            ${[0, 1, 2, 3].map(j => `<tr>
+              <td><input type="text" id="ind_name_${j}" placeholder="Nama kriteria ${j + 1}" /></td>
+              <td><input type="text" inputmode="decimal" class="numeric-input" id="ind_weight_${j}" placeholder="0.00" /></td>
+              <td><select id="ind_type_${j}"><option value="">Pilih</option><option value="benefit">Benefit</option><option value="cost">Cost</option></select></td>
+              ${data.alternatives.map((name, i) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="ind_score_${i}_${j}" placeholder="Nilai" /></td>`).join('')}
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+        <button class="btn-action" onclick="checkIndependentStage1(${index})">Periksa Tahap 1</button>
+        <div id="ind_fb1" class="feedback"></div>
+      </div>
+
+      <div class="guided-step exercise-stage" data-independent-stage="2" hidden>
+        <span class="badge-step">Tahap 2 — ${data.normalization ? 'Normalisasi Nilai' : 'Perkalian Nilai dengan Bobot'}</span>
+        <div id="ind_stage2_content"></div>
+        <button class="btn-action" id="ind_check2" onclick="checkIndependentStage2(${index})">Periksa Tahap 2</button>
+        <div id="ind_fb2" class="feedback"></div>
+      </div>
+
+      <div class="guided-step exercise-stage" data-independent-stage="3" hidden>
+        <span class="badge-step">Tahap ${data.normalization ? '3' : '3'} — ${data.normalization ? 'Perkalian Normalisasi dengan Bobot' : 'Penjumlahan Skor Akhir'}</span>
+        <div id="ind_stage3_content"></div>
+        <button class="btn-action" onclick="checkIndependentStage3(${index})">Periksa Tahap ${data.normalization ? '3' : '3'}</button>
+        <div id="ind_fb3" class="feedback"></div>
+      </div>
+
+      ${data.normalization ? `
+      <div class="guided-step exercise-stage" data-independent-stage="4" hidden>
+        <span class="badge-step">Tahap 4 — Penjumlahan Skor Akhir</span>
+        <div id="ind_stage4_content"></div>
+        <button class="btn-action" onclick="checkIndependentStage4(${index})">Periksa Tahap 4</button>
+        <div id="ind_fb4" class="feedback"></div>
+      </div>` : ''}
+
+      <div class="guided-step exercise-stage" data-independent-stage="${data.normalization ? '5' : '4'}" hidden>
+        <span class="badge-step">Tahap ${data.normalization ? '5' : '4'} — Perangkingan</span>
+        <label for="ind_winner"><strong>Alternatif terbaik:</strong></label>
+        <select id="ind_winner"><option value="">Pilih alternatif</option>
+          ${data.alternatives.map((name, i) => `<option value="${i}">${name}</option>`).join('')}
+        </select>
+        <button class="btn-action primary" onclick="checkIndependentWinner(${index})">Periksa Peringkat</button>
+        <div id="ind_fbw" class="feedback"></div>
+      </div>
+    `;
+  }
+
+  function getIndependentCriteria() {
+    const criteria = [];
+    for (let j = 0; j < 4; j++) {
+      const name = document.getElementById(`ind_name_${j}`).value.trim();
+      const weight = parseIndependentNumber(document.getElementById(`ind_weight_${j}`).value);
+      const type = document.getElementById(`ind_type_${j}`).value;
+      const used = name || Number.isFinite(weight) || type;
+      if (used) {
+        const scores = [];
+        for (let i = 0; i < 3; i++) scores.push(parseIndependentNumber(document.getElementById(`ind_score_${i}_${j}`).value));
+        criteria.push({ j, name, weight, type, scores });
+      }
+    }
+    return criteria;
+  }
+
+  function showIndependentFeedback(id, correct, message) {
+    const feedback = document.getElementById(id);
+    feedback.className = `feedback show ${correct ? 'ok' : 'warn'}`;
+    feedback.textContent = message;
+  }
+
+  function checkIndependentStage1(index) {
+    const data = independentCases[index - 1];
+    const criteria = getIndependentCriteria();
+    let correct = criteria.length >= 3 && criteria.length <= 4;
+    let weightTotal = 0;
+    criteria.forEach(c => {
+      const complete = c.name && Number.isFinite(c.weight) && (c.type === 'benefit' || c.type === 'cost') &&
+        c.weight >= 0.10 && c.weight <= 0.50 && c.scores.every(Number.isFinite);
+      if (!complete) correct = false;
+      weightTotal += Number.isFinite(c.weight) ? c.weight : 0;
+    });
+    for (let j = 0; j < 4; j++) {
+      const nameUsed = !!document.getElementById(`ind_name_${j}`).value.trim();
+      if (!nameUsed) {
+        ['ind_name_' + j, 'ind_weight_' + j, 'ind_type_' + j].forEach(id => document.getElementById(id).classList.remove('correct', 'wrong'));
+      }
+    }
+    if (Math.abs(weightTotal - 1) >= 0.005) correct = false;
+    if (!correct) {
+      showIndependentFeedback('ind_fb1', false, 'Gunakan 3–4 kriteria aktif, lengkapkan nama dan nilai, pilih Benefit/Cost, gunakan bobot 0,10–0,50, dan pastikan total 1,00.');
+      return;
+    }
+
+    independentState = { ...data, criteria };
+    buildIndependentStage2(index);
+    showIndependentFeedback('ind_fb1', true, 'Data mandiri sudah memenuhi semua batasan. Tahap berikutnya terbuka.');
+    document.querySelector('[data-independent-stage="2"]').hidden = false;
+  }
+
+  function buildIndependentStage2(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    if (!data.normalization) {
+      document.getElementById('ind_stage2_content').innerHTML = `
+        <p>Kalikan nilai setiap alternatif dengan bobot kriterianya.</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>
+          ${state.criteria.map(c => `<th>${c.name} (× ${c.weight.toFixed(2)})</th>`).join('')}
+        </tr></thead><tbody>${data.alternatives.map((name, i) => `<tr><td>${name}</td>${state.criteria.map((c, j) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="ind_product_${i}_${j}" placeholder="Hasil" /></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    } else {
+      document.getElementById('ind_stage2_content').innerHTML = `
+        <p>Benefit = Xij / Max(Xij); Cost = Min(Xij) / Xij.</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>
+          ${state.criteria.map(c => `<th>${c.name} (${c.type === 'cost' ? 'Min / Xij' : 'Xij / Max'})</th>`).join('')}
+        </tr></thead><tbody>${data.alternatives.map((name, i) => `<tr><td>${name}</td>${state.criteria.map((c, j) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="ind_norm_${i}_${j}" placeholder="rij" /></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+  }
+
+  function checkIndependentStage2(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    let correct = true;
+    if (!data.normalization) {
+      data.alternatives.forEach((name, i) => state.criteria.forEach((c, j) => {
+        const expected = c.scores[i] * c.weight;
+        correct = validateExerciseField(document.getElementById(`ind_product_${i}_${j}`), expected) && correct;
+      }));
+      if (correct) buildIndependentSumStage(index);
+    } else {
+      state.criteria.forEach((c, j) => {
+        const boundary = c.type === 'cost' ? Math.min(...c.scores) : Math.max(...c.scores);
+        data.alternatives.forEach((name, i) => {
+          const expected = c.type === 'cost' ? boundary / c.scores[i] : c.scores[i] / boundary;
+          correct = validateExerciseField(document.getElementById(`ind_norm_${i}_${j}`), expected) && correct;
+        });
+      });
+    }
+    showIndependentFeedback('ind_fb2', correct,
+      correct
+        ? (data.normalization ? 'Normalisasi benar. Tahap perkalian bobot terbuka.' : 'Perkalian benar. Tahap penjumlahan terbuka.')
+        : 'Masih ada jawaban yang belum tepat. Periksa rumus dan perhitungannya.');
+    if (correct) {
+      if (data.normalization) buildIndependentProductStage(index);
+      else buildIndependentSumStage(index);
+      document.querySelector('[data-independent-stage="3"]').hidden = false;
+    }
+  }
+
+  function buildIndependentSumStage(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    document.getElementById('ind_stage3_content').innerHTML = `
+      <p>Jumlahkan semua kontribusi bobot pada setiap alternatif untuk mendapatkan skor Vi.</p>
+      <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Penjumlahan</th></tr></thead><tbody>
+        ${data.alternatives.map((name, i) => `<tr><td>${name}</td><td>
+          ${state.criteria.map((c, j) => `<input type="text" inputmode="decimal" class="numeric-input" id="ind_sum_${i}_${j}" placeholder="Suku ${j + 1}" />${j < state.criteria.length - 1 ? ' + ' : ' = '}`).join('')}
+          <input type="text" inputmode="decimal" class="numeric-input" id="ind_total_${i}" placeholder="Vi" />
+        </td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  function checkIndependentStage3(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    let correct = true;
+    if (!data.normalization) {
+      data.alternatives.forEach((name, i) => {
+        let total = 0;
+        state.criteria.forEach((c, j) => {
+          const product = c.scores[i] * c.weight;
+          total += product;
+          correct = validateExerciseField(document.getElementById(`ind_sum_${i}_${j}`), product) && correct;
+        });
+        correct = validateExerciseField(document.getElementById(`ind_total_${i}`), total) && correct;
+      });
+      if (correct) document.querySelector(`[data-independent-stage="${data.normalization ? '4' : '4'}"]`).hidden = false;
+    } else {
+      state.criteria.forEach((c, j) => {
+        const boundary = c.type === 'cost' ? Math.min(...c.scores) : Math.max(...c.scores);
+        data.alternatives.forEach((name, i) => {
+          const normalized = c.type === 'cost' ? boundary / c.scores[i] : c.scores[i] / boundary;
+          correct = validateExerciseField(document.getElementById(`ind_product_${i}_${j}`), normalized * c.weight) && correct;
+        });
+      });
+      if (correct) {
+        buildIndependentNormalizedSum(index);
+        document.querySelector('[data-independent-stage="4"]').hidden = false;
+      }
+    }
+    showIndependentFeedback('ind_fb3', correct,
+      correct
+        ? (data.normalization ? 'Perkalian bobot benar. Lanjut ke penjumlahan skor.' : 'Semua suku dan skor Vi benar. Tahap perangkingan terbuka.')
+        : 'Periksa kembali suku atau hasil perkalian dengan bobot.');
+  }
+
+  function buildIndependentProductStage(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    document.getElementById('ind_stage3_content').innerHTML = `
+      <p>Kalikan hasil rij dengan bobot setiap kriteria.</p>
+      <div class="table-wrap"><table><thead><tr><th>Alternatif</th>
+        ${state.criteria.map(c => `<th>${c.name} (rij × ${c.weight.toFixed(2)})</th>`).join('')}
+      </tr></thead><tbody>${data.alternatives.map((name, i) => `<tr><td>${name}</td>${state.criteria.map((c, j) => `<td><input type="text" inputmode="decimal" class="numeric-input" id="ind_product_${i}_${j}" placeholder="Hasil" /></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function buildIndependentNormalizedSum(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    document.getElementById('ind_stage4_content').innerHTML = `
+      <p>Jumlahkan seluruh hasil perkalian bobot, lalu isi skor akhir Vi.</p>
+      <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Penjumlahan</th></tr></thead><tbody>
+        ${data.alternatives.map((name, i) => `<tr><td>${name}</td><td>
+          ${state.criteria.map((c, j) => `<input type="text" inputmode="decimal" class="numeric-input" id="ind_sum_${i}_${j}" placeholder="Suku ${j + 1}" />${j < state.criteria.length - 1 ? ' + ' : ' = '}`).join('')}
+          <input type="text" inputmode="decimal" class="numeric-input" id="ind_total_${i}" placeholder="Vi" />
+        </td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  function checkIndependentStage4(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    let correct = true;
+    data.alternatives.forEach((name, i) => {
+      let total = 0;
+      state.criteria.forEach((c, j) => {
+        const boundary = c.type === 'cost' ? Math.min(...c.scores) : Math.max(...c.scores);
+        const normalized = c.type === 'cost' ? boundary / c.scores[i] : c.scores[i] / boundary;
+        const product = normalized * c.weight;
+        total += product;
+        if (document.getElementById(`ind_sum_${i}_${j}`)) {
+          correct = validateExerciseField(document.getElementById(`ind_sum_${i}_${j}`), product) && correct;
+        }
+      });
+      if (document.getElementById(`ind_total_${i}`)) {
+        correct = validateExerciseField(document.getElementById(`ind_total_${i}`), total) && correct;
+      }
+    });
+    showIndependentFeedback('ind_fb4', correct,
+      correct ? 'Penjumlahan benar. Tahap perangkingan terbuka.' : 'Periksa suku penjumlahan dan skor Vi.');
+    if (correct) document.querySelector('[data-independent-stage="5"]').hidden = false;
+  }
+
+  function checkIndependentWinner(index) {
+    const data = independentCases[index - 1];
+    const state = independentState;
+    const totals = data.alternatives.map((name, i) => state.criteria.reduce((sum, c) => {
+      if (!data.normalization) return sum + c.scores[i] * c.weight;
+      const boundary = c.type === 'cost' ? Math.min(...c.scores) : Math.max(...c.scores);
+      const normalized = c.type === 'cost' ? boundary / c.scores[i] : c.scores[i] / boundary;
+      return sum + normalized * c.weight;
+    }, 0));
+    const winner = totals.indexOf(Math.max(...totals));
+    const select = document.getElementById('ind_winner');
+    const correct = Number.parseInt(select.value, 10) === winner;
+    showIndependentFeedback('ind_fbw', correct,
+      correct ? `Benar. ${data.alternatives[winner]} memiliki skor tertinggi.` : 'Bandingkan seluruh skor Vi, lalu pilih skor tertinggi.');
+  }
+
+  const exerciseFlowCases = {
+    plain: {
+      title: 'Tanpa Normalisasi',
+      normalization: false,
+      story: 'Pilih lokasi belajar yang paling sesuai. Buat sendiri kriteria yang relevan dan beri semua alternatif rating pada skala seragam 1–10; nilai yang lebih tinggi harus selalu berarti lebih baik.',
+      alternatives: ['Alternatif A', 'Alternatif B', 'Alternatif C']
+    },
+    normalized: {
+      title: 'Dengan Normalisasi',
+      normalization: true,
+      story: 'Pilih pemasok terbaik dengan data yang dapat memiliki satuan berbeda. Buat sendiri kriteria, bobot, jenis Benefit/Cost, dan nilai untuk setiap pemasok.',
+      alternatives: ['Alternatif A', 'Alternatif B', 'Alternatif C']
+    }
+  };
+  const exerciseFlowProgress = {
+    plain: { guided: { count: 3, criteria: null, stage: 1, completed: false }, solo: { count: 3, criteria: null, stage: 1, completed: false } },
+    normalized: { guided: { count: 3, criteria: null, stage: 1, completed: false }, solo: { count: 3, criteria: null, stage: 1, completed: false } }
+  };
+  let activeFlowCategory = 'plain';
+  let activeFlowMode = 'guided';
+  const exerciseArea = document.getElementById('exerciseArea');
+
+  function escapeFlowHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+  }
+
+  function flowRounded(value) {
+    return Number(value.toFixed(4));
+  }
+
+  function formatFlowNumber(value) {
+    if (!Number.isFinite(value)) return String(value);
+    const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+    return String(Object.is(rounded, -0) ? 0 : rounded);
+  }
+
+  function selectExerciseCategory(category, button) {
+    if (!exerciseFlowCases[category]) return;
+    activeFlowCategory = category;
+    activeFlowMode = 'guided';
+    document.querySelectorAll('#categoryButtons .lvl-btn').forEach(item => item.classList.remove('active'));
+    const activeButton = button || document.querySelector(`#categoryButtons [onclick*="'${category}'"]`);
+    if (activeButton) activeButton.classList.add('active');
+    renderExerciseFlow();
+  }
+
+  function startIndependentExercise() {
+    if (!exerciseFlowProgress[activeFlowCategory].guided.completed) return;
+    activeFlowMode = 'solo';
+    renderExerciseFlow();
+  }
+
+  function returnToGuidedExercise() {
+    activeFlowMode = 'guided';
+    renderExerciseFlow();
+  }
+
+  function renderExerciseFlow() {
+    const category = exerciseFlowCases[activeFlowCategory];
+    const mode = activeFlowMode;
+    const state = exerciseFlowProgress[activeFlowCategory][mode];
+    const guidedComplete = exerciseFlowProgress[activeFlowCategory].guided.completed;
+    exerciseArea.innerHTML = `
+      <div class="case-overview exercise-header">
+        <div class="exercise-badges">
+          <span class="exercise-badge">${category.normalization ? '🧮 Dengan Normalisasi' : '📊 Tanpa Normalisasi'}</span>
+          <span class="exercise-badge">${mode === 'guided' ? '🧑‍🏫 Soal Didampingi' : '✍️ Soal Mandiri'}</span>
+        </div>
+        <h3>${category.title}</h3>
+        <p>${category.story}</p>
+        <div class="rule-chips" aria-label="Aturan latihan">
+          <div class="rule-chip">🧩 3 kriteria di awal<span>Bisa ditambah hingga maksimal 5</span></div>
+          <div class="rule-chip">⚖️ Bobot 0,05–0,70<span>Untuk setiap kriteria</span></div>
+          <div class="rule-chip">💯 Total bobot 1,00<span>Sama dengan 100%</span></div>
+          ${category.normalization
+            ? '<div class="rule-chip">🔀 Benefit atau Cost<span>Tentukan jenis tiap kriteria; nilai awal positif</span></div>'
+            : '<div class="rule-chip">📏 Rating 1–10<span>Skala seragam; makin tinggi makin baik</span></div>'}
+        </div>
+        ${mode === 'guided'
+          ? (guidedComplete && !state.completed
+            ? '<p class="feedback show ok">Soal Didampingi sudah tuntas. Soal Mandiri telah terbuka.</p><button class="btn-action primary" onclick="startIndependentExercise()">Mulai Soal Mandiri</button>'
+            : '')
+          : '<button class="btn-action accent" onclick="returnToGuidedExercise()">Kembali ke Soal Didampingi</button>'}
+      </div>
+      ${state.completed
+        ? `<div class="guided-step"><span class="badge-step">Selesai!</span><p>${mode === 'guided' ? 'Semua langkah Soal Didampingi selesai dengan benar.' : 'Soal Mandiri selesai dengan benar.'}</p>
+          <button class="btn-action primary" onclick="downloadExerciseReport()">Download Hasil Soal</button>
+          ${mode === 'guided' ? '<button class="btn-action primary" onclick="startIndependentExercise()">Mulai Soal Mandiri</button>' : ''}
+        </div>`
+        : `<div class="guided-step" id="flowCurrentStage">${buildFlowStage(category, state, mode)}</div>`}
+    `;
+  }
+
+  function flowHint(text) {
+    return activeFlowMode === 'guided'
+      ? `<div class="note-box flow-hint" id="flowHint" aria-live="polite">💡 ${text}</div>`
+      : '';
+  }
+
+  function flowInput(id, label, hint, placeholder, numeric) {
+    const inputClass = numeric ? 'numeric-input' : 'flow-criteria-input';
+    const numericAttrs = numeric ? 'inputmode="decimal"' : '';
+    const aria = escapeFlowHtml(label);
+    const help = activeFlowMode === 'guided' ? `data-hint="${escapeFlowHtml(hint)}"` : '';
+    return `<input type="text" ${numericAttrs} class="${inputClass}" id="${id}" aria-label="${aria}" placeholder="${escapeFlowHtml(placeholder)}" ${help} />`;
+  }
+
+  function buildFlowStage(category, state, mode) {
+    const step = state.stage;
+    const alternatives = category.alternatives;
+    const criteria = state.criteria;
+    const prefix = category.normalization ? 'Langkah' : 'Langkah';
+
+    if (step === 1) {
+      const criteriaRows = Array.from({ length: state.count }, (_, j) => `
+        <tr>
+          <td>${flowInput(`flow_name_${j}`, `Nama kriteria ${j + 1}`, 'Tulis nama kriteria yang akan digunakan untuk menilai semua alternatif.', `Kriteria ${j + 1}`, false)}</td>
+          <td>${flowInput(`flow_weight_${j}`, `Bobot kriteria ${j + 1}`, 'Isi bobot antara 0,05 dan 0,70. Total seluruh bobot aktif harus tepat 1,00.', '0,00', true)}</td>
+          ${category.normalization ? `<td><select id="flow_type_${j}" aria-label="Jenis kriteria ${j + 1}" data-hint="${mode === 'guided' ? 'Pilih Benefit jika nilai lebih besar lebih baik; pilih Cost jika nilai lebih kecil lebih baik.' : ''}"><option value="">Pilih</option><option value="benefit">Benefit</option><option value="cost">Cost</option></select></td>` : ''}
+          ${alternatives.map((name, i) => `<td>${flowInput(`flow_score_${i}_${j}`, `Nilai ${name}, kriteria ${j + 1}`, category.normalization ? 'Masukkan nilai awal positif untuk alternatif dan kriteria ini.' : 'Beri rating 1–10. Nilai lebih tinggi harus berarti alternatif lebih baik pada kriteria ini.', 'Nilai', true)}</td>`).join('')}
+        </tr>`).join('');
+      return `
+        <span class="badge-step">${prefix} 1 — Tentukan Kriteria, Bobot, dan Data Awal</span>
+        <p>${category.normalization
+          ? 'Tentukan 3–5 kriteria, bobot, jenisnya, lalu isi nilai awal positif setiap alternatif.'
+          : 'Tentukan 3–5 kriteria, bobot, lalu isi rating 1–10 setiap alternatif. Semua kriteria memakai skala seragam dan Benefit.'}</p>
+        <div class="table-wrap"><table><thead><tr><th>Kriteria</th><th>Bobot</th>${category.normalization ? '<th>Jenis</th>' : ''}
+          ${alternatives.map(name => `<th>${name}</th>`).join('')}</tr></thead><tbody id="flowCriteriaRows">${criteriaRows}</tbody></table></div>
+        ${state.count < 5 ? '<button class="btn-action accent" onclick="addFlowCriterion()">Tambah Kriteria +</button>' : '<p>Maksimal 5 kriteria sudah tercapai.</p>'}
+        <button class="btn-action" onclick="checkFlowStage()">Periksa</button>
+        <div id="flowFeedback" class="feedback"></div>
+        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+    }
+
+    const calculations = getFlowCalculations(category, criteria, state.normalizedValues);
+    const isNormalizeStep = category.normalization && step === 2;
+    const isProductStep = category.normalization ? step === 3 : step === 2;
+    const isSumStep = category.normalization ? step === 4 : step === 3;
+    const isRankStep = category.normalization ? step === 5 : step === 4;
+
+    if (isNormalizeStep || isProductStep) {
+      const normalized = isNormalizeStep;
+      const tableRows = alternatives.map((name, i) => `<tr><td>${name}</td>${criteria.map((criterion, j) => {
+        const rij = calculations.normalized[i][j];
+        const product = calculations.products[i][j];
+        const formulaValue = category.normalization
+          ? calculations.normalized[i][j]
+          : criterion.scores[i];
+        const formula = normalized
+          ? (criterion.type === 'cost' ? 'Min / Xij' : 'Xij / Max')
+          : `${formatFlowNumber(formulaValue)} × ${formatFlowNumber(criterion.weight)} =`;
+        const hint = normalized
+          ? (criterion.type === 'cost'
+            ? `Untuk ${name} pada ${criterion.name} (Cost), rij = Min(Xij) / Xij = ${formatFlowNumber(Math.min(...criterion.scores))} / ${formatFlowNumber(criterion.scores[i])} = ${formatFlowNumber(rij)}.`
+            : `Untuk ${name} pada ${criterion.name} (Benefit), rij = Xij / Max(Xij) = ${formatFlowNumber(criterion.scores[i])} / ${formatFlowNumber(Math.max(...criterion.scores))} = ${formatFlowNumber(rij)}.`)
+          : category.normalization
+            ? `Kalikan hasil normalisasi rij=${formatFlowNumber(rij)} dengan bobot wj=${formatFlowNumber(criterion.weight)}; hasilnya ${formatFlowNumber(product)}.`
+            : `Kalikan rating ${formatFlowNumber(criterion.scores[i])} milik ${name} pada ${criterion.name} dengan bobot ${formatFlowNumber(criterion.weight)}.`;
+        const label = normalized ? `Nilai normalisasi ${name}, ${criterion.name}` : `Hasil kali bobot ${name}, ${criterion.name}`;
+        return `<td><small>${formula}</small>${flowInput(`${normalized ? 'flow_norm' : 'flow_product'}_${i}_${j}`, label, hint, normalized ? 'rij' : 'Hasil', true)}</td>`;
+      }).join('')}</tr>`).join('');
+      const title = normalized ? 'Normalisasi Nilai (rij)' : 'Perkalian Nilai dengan Bobot';
+      return `<span class="badge-step">Langkah ${step} — ${title}</span>
+        <p>${normalized
+          ? 'Hitung rij untuk setiap sel: Benefit = Xij / Max(Xij); Cost = Min(Xij) / Xij.'
+          : category.normalization
+            ? 'Kalikan hasil normalisasi rij dari Langkah 2 dengan bobot wj; jangan gunakan nilai awal Xij.'
+            : 'Kalikan rating setiap alternatif dengan bobot kriteria yang sesuai.'}</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th>${criteria.map(c => `<th>${escapeFlowHtml(c.name)}<br>${normalized ? c.type : `× ${c.weight}`}</th>`).join('')}</tr></thead><tbody>${tableRows}</tbody></table></div>
+        <button class="btn-action" onclick="checkFlowStage()">Periksa</button><div id="flowFeedback" class="feedback"></div>
+        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+    }
+
+    if (isSumStep) {
+      const rows = alternatives.map((name, i) => `<tr><td>${name}</td><td>
+        ${calculations.products[i].map((product, j) => `<span class="sum-term">${formatFlowNumber(product)}</span>${j < calculations.products[i].length - 1 ? ' + ' : ' = '}`).join('')}
+        ${flowInput(`flow_total_${i}`, `Skor akhir ${name}`, `Jumlahkan semua angka suku yang ditampilkan untuk ${name}, lalu tulis hasilnya sebagai skor Vi.`, 'Vi', true)}
+      </td></tr>`).join('');
+      return `<span class="badge-step">Langkah ${step} — Penjumlahan Skor Akhir</span>
+        <p>Suku hasil perkalian sudah ditampilkan. Jumlahkan setiap baris, lalu isi hanya skor akhir Vi.</p>
+        <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Rincian Penjumlahan dan Vi</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <button class="btn-action" onclick="checkFlowStage()">Periksa</button><div id="flowFeedback" class="feedback"></div>
+        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+    }
+
+    if (isRankStep) {
+      const recapRows = alternatives.map((name, i) => `
+        <tr><td>${name}</td><td><strong>${formatFlowNumber(calculations.totals[i])}</strong></td></tr>
+      `).join('');
+      return `<span class="badge-step">Langkah ${step} — Perangkingan dan Kesimpulan</span>
+        <p>Bandingkan semua nilai Vi pada tabel rekap, lalu pilih alternatif dengan nilai tertinggi.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Alternatif</th><th>Skor Akhir (Vi)</th></tr></thead>
+          <tbody>${recapRows}</tbody>
+        </table></div>
+        <label for="flow_winner"><strong>Alternatif terbaik:</strong></label>
+        <select id="flow_winner" aria-label="Alternatif terbaik" ${mode === 'guided' ? 'data-hint="Pilih alternatif yang memperoleh skor Vi tertinggi."' : ''}>
+          <option value="">Pilih alternatif</option>${alternatives.map((name, i) => `<option value="${i}">${name}</option>`).join('')}
+        </select>
+        <button class="btn-action primary" onclick="checkFlowStage()">Periksa</button>
+        <div id="flowFeedback" class="feedback"></div>
+        ${flowHint('Fokuskan pilihan untuk melihat petunjuk.')}`;
+    }
+    return '';
+  }
+
+  function addFlowCriterion() {
+    const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    if (progress.stage !== 1 || progress.count >= 5) return;
+    const savedValues = Array.from(exerciseArea.querySelectorAll('#flowCurrentStage input, #flowCurrentStage select'))
+      .map(field => [field.id, field.value]);
+    progress.count += 1;
+    renderExerciseFlow();
+    savedValues.forEach(([id, value]) => {
+      const field = document.getElementById(id);
+      if (field) field.value = value;
+    });
+  }
+
+  function collectFlowCriteria(category, state) {
+    const criteria = [];
+    for (let j = 0; j < state.count; j++) {
+      const name = document.getElementById(`flow_name_${j}`).value.trim();
+      const weight = parseExerciseNumber(document.getElementById(`flow_weight_${j}`).value);
+      const type = category.normalization ? document.getElementById(`flow_type_${j}`).value : 'benefit';
+      const scores = category.alternatives.map((_, i) => parseExerciseNumber(document.getElementById(`flow_score_${i}_${j}`).value));
+      criteria.push({ name, weight, type, scores });
+    }
+    return criteria;
+  }
+
+  function getFlowCalculations(category, criteria, normalizedValues) {
+    const normalized = category.alternatives.map((_, i) => criteria.map((criterion, j) => {
+      if (!category.normalization) return criterion.scores[i];
+      if (normalizedValues && normalizedValues[i]) return normalizedValues[i][j];
+      const values = criterion.scores;
+      const boundary = criterion.type === 'cost' ? Math.min(...values) : Math.max(...values);
+      return flowRounded(criterion.type === 'cost' ? boundary / values[i] : values[i] / boundary);
+    }));
+    const products = normalized.map(row => row.map((value, j) =>
+      Number(formatFlowNumber(value * criteria[j].weight))
+    ));
+    const totals = products.map(row => Number(formatFlowNumber(row.reduce((sum, value) => sum + value, 0))));
+    return { normalized, products, totals, winner: totals.indexOf(Math.max(...totals)) };
+  }
+
+  function flowFeedback(correct, message) {
+    const feedback = document.getElementById('flowFeedback');
+    feedback.className = `feedback show ${correct ? 'ok' : 'warn'}`;
+    feedback.textContent = message;
+  }
+
+  function collectFlowGridErrors(prefix, matrix, criteria, alternatives, formulaForCell, skippedColumns = new Set()) {
+    const errors = [];
+    matrix.forEach((row, i) => row.forEach((expected, j) => {
+      const input = document.getElementById(`${prefix}_${i}_${j}`);
+      const actual = parseExerciseNumber(input.value);
+      const correct = Number.isFinite(actual) && Math.abs(actual - expected) < 0.02;
+      input.classList.toggle('correct', correct);
+      input.classList.toggle('wrong', !correct);
+      if (!correct && !skippedColumns.has(j)) {
+        errors.push(`${alternatives[i]} — Kriteria ${criteria[j].name}: ${formulaForCell(i, j, expected)}`);
+      }
+    }));
+    return errors;
+  }
+
+  function collectFlowFieldError(input, label, rule, errors) {
+    const correct = rule();
+    input.classList.toggle('correct', correct);
+    input.classList.toggle('wrong', !correct);
+    if (!correct) errors.push(label);
+    return correct;
+  }
+
+  function checkFlowStage() {
+    const category = exerciseFlowCases[activeFlowCategory];
+    const mode = activeFlowMode;
+    const state = exerciseFlowProgress[activeFlowCategory][mode];
+
+    if (state.stage === 1) {
+      const criteria = collectFlowCriteria(category, state);
+      const names = criteria.map(item => item.name.toLocaleLowerCase());
+      const namesUnique = new Set(names).size === names.length;
+      const weightTotal = criteria.reduce((sum, item) => sum + (Number.isFinite(item.weight) ? item.weight : 0), 0);
+      const errors = [];
+      criteria.forEach((criterion, j) => {
+        const nameInput = document.getElementById(`flow_name_${j}`);
+        const weightInput = document.getElementById(`flow_weight_${j}`);
+        collectFlowFieldError(nameInput, `Nama Kriteria ${j + 1} belum diisi atau duplikat.`, () =>
+          criterion.name.length > 0 && names.filter(name => name === criterion.name.toLocaleLowerCase()).length === 1, errors);
+        collectFlowFieldError(weightInput, `Bobot Kriteria ${criterion.name || j + 1} harus 0,05–0,70.`, () =>
+          Number.isFinite(criterion.weight) && criterion.weight >= 0.05 && criterion.weight <= 0.70, errors);
+        if (category.normalization) {
+          const typeInput = document.getElementById(`flow_type_${j}`);
+          collectFlowFieldError(typeInput, `Jenis Kriteria ${criterion.name || j + 1} harus dipilih Benefit atau Cost.`, () =>
+            criterion.type === 'benefit' || criterion.type === 'cost', errors);
+        }
+        criterion.scores.forEach((score, i) => {
+          const scoreInput = document.getElementById(`flow_score_${i}_${j}`);
+          collectFlowFieldError(scoreInput, `${category.alternatives[i]} — Kriteria ${criterion.name || j + 1}: ${category.normalization
+            ? 'nilai Xij harus angka positif.'
+            : 'rating harus angka dari 1 sampai 10.'}`, () =>
+            Number.isFinite(score) && (category.normalization ? score > 0 : score >= 1 && score <= 10), errors);
+        });
+      });
+      if (Math.abs(weightTotal - 1) > 1e-12) {
+        errors.push('Jumlah bobot belum tepat. Jumlahkan ulang semua bobot; totalnya harus tepat 1,00 (100%).');
+      }
+      if (criteria.length < 3 || criteria.length > 5) errors.push('Gunakan 3–5 kriteria.');
+      if (errors.length) {
+        flowFeedback(false, `Perbaiki isian berikut sebelum lanjut:\n• ${errors.join('\n• ')}`);
+        return;
+      }
+      state.criteria = criteria;
+      state.stage = 2;
+    } else {
+      const isNormalizeStep = category.normalization && state.stage === 2;
+      const isProductStep = category.normalization ? state.stage === 3 : state.stage === 2;
+      const isSumStep = category.normalization ? state.stage === 4 : state.stage === 3;
+      const isRankStep = category.normalization ? state.stage === 5 : state.stage === 4;
+      let calculations = getFlowCalculations(category, state.criteria, state.normalizedValues);
+      const errors = [];
+
+      if (isNormalizeStep) {
+        const swappedColumns = new Set();
+        state.criteria.forEach((criterion, j) => {
+          const otherType = criterion.type === 'benefit' ? 'cost' : 'benefit';
+          const otherBoundary = otherType === 'cost'
+            ? Math.min(...criterion.scores)
+            : Math.max(...criterion.scores);
+          const submitted = category.alternatives.map((_, i) =>
+            parseExerciseNumber(document.getElementById(`flow_norm_${i}_${j}`).value));
+          const matchesOtherFormula = submitted.every((value, i) => Number.isFinite(value) &&
+            Math.abs(value - (otherType === 'cost'
+              ? otherBoundary / criterion.scores[i]
+              : criterion.scores[i] / otherBoundary)) < 0.02);
+          const differsFromSelectedFormula = submitted.some((value, i) =>
+            !Number.isFinite(value) || Math.abs(value - calculations.normalized[i][j]) >= 0.02);
+          if (matchesOtherFormula && differsFromSelectedFormula) swappedColumns.add(j);
+        });
+        errors.push(...collectFlowGridErrors('flow_norm', calculations.normalized, state.criteria, category.alternatives, (i, j, expected) => {
+          const criterion = state.criteria[j];
+          return criterion.type === 'cost'
+            ? 'Cost: bagi nilai minimum kolom dengan nilai Xij pada sel ini.'
+            : 'Benefit: bagi nilai Xij pada sel ini dengan nilai maksimum kolom.';
+        }, swappedColumns));
+        swappedColumns.forEach(j => {
+          const criterion = state.criteria[j];
+          errors.push(`Kriteria ${criterion.name}: rumus normalisasi tampak tertukar. Gunakan rumus sesuai pilihan jenis ${criterion.type === 'cost' ? 'Cost' : 'Benefit'} pada Langkah 1.`);
+        });
+      } else if (isProductStep) {
+        errors.push(...collectFlowGridErrors('flow_product', calculations.products, state.criteria, category.alternatives, (i, j, expected) => {
+          return category.normalization
+            ? 'Kalikan nilai rij pada sel ini dengan bobot kriteria yang sesuai.'
+            : 'Kalikan nilai Xij pada sel ini dengan bobot kriteria yang sesuai.';
+        }));
+      } else if (isSumStep) {
+        category.alternatives.forEach((_, i) => {
+          const totalInput = document.getElementById(`flow_total_${i}`);
+          const correctTotal = Number.isFinite(parseExerciseNumber(totalInput.value)) &&
+            Math.abs(parseExerciseNumber(totalInput.value) - calculations.totals[i]) < 0.02;
+          totalInput.classList.toggle('correct', correctTotal);
+          totalInput.classList.toggle('wrong', !correctTotal);
+          if (!correctTotal) {
+            errors.push(`${category.alternatives[i]} — skor Vi belum tepat. Jumlahkan kembali angka suku yang terlihat di baris ini dari kiri ke kanan.`);
+          }
+        });
+      } else if (isRankStep) {
+        const winnerInput = document.getElementById('flow_winner');
+        const correctWinner = Number.parseInt(winnerInput.value, 10) === calculations.winner;
+        winnerInput.classList.toggle('correct', correctWinner);
+        winnerInput.classList.toggle('wrong', !correctWinner);
+        if (!correctWinner) {
+          errors.push('Pilihan tersebut belum memiliki nilai Vi tertinggi. Bandingkan kembali seluruh angka Vi pada tabel rekap, lalu pilih alternatif dengan nilai terbesar.');
+        }
+      }
+      if (errors.length) {
+        flowFeedback(false, `Masih salah pada:\n• ${errors.join('\n• ')}\nPerbaiki isian tersebut, lalu tekan “Periksa” kembali.`);
+        return;
+      }
+      if (isNormalizeStep) {
+        state.normalizedValues = category.alternatives.map((_, i) =>
+          state.criteria.map((_, j) => parseExerciseNumber(document.getElementById(`flow_norm_${i}_${j}`).value)));
+      }
+      if (isRankStep) state.completed = true;
+      else state.stage += 1;
+    }
+
+    if (state.completed) {
+      renderExerciseFlow();
+      return;
+    }
+    renderExerciseFlow();
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback show ok';
+    feedback.textContent = `Benar! Tahap ${state.stage - 1} selesai. Lanjutkan ke tahap berikutnya.`;
+    const currentStage = document.getElementById('flowCurrentStage');
+    currentStage.insertBefore(feedback, currentStage.querySelector('.badge-step').nextSibling);
+  }
+
+  function downloadExerciseReport() {
+    const category = exerciseFlowCases[activeFlowCategory];
+    const mode = activeFlowMode;
+    const state = exerciseFlowProgress[activeFlowCategory][mode];
+    if (!state.completed || !state.criteria) return;
+
+    const calculations = getFlowCalculations(category, state.criteria, state.normalizedValues);
+    const table = (headers, rows) => `
+      <div class="table-wrap"><table>
+        <thead><tr>${headers.map(header => `<th>${escapeFlowHtml(header)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${escapeFlowHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
+    const criteria = state.criteria;
+    const initialTable = table(
+      ['Alternatif', ...criteria.map(item => `${item.name} (${formatFlowNumber(item.weight)}${category.normalization ? `, ${item.type === 'cost' ? 'Cost' : 'Benefit'}` : ''})`)],
+      category.alternatives.map((name, i) => [name, ...criteria.map(item => formatFlowNumber(item.scores[i]))])
+    );
+    const normalizationTable = category.normalization
+      ? `<section><h2>Normalisasi Matriks (rij)</h2>${table(
+        ['Alternatif', ...criteria.map(item => item.name)],
+        category.alternatives.map((name, i) => [name, ...calculations.normalized[i].map(formatFlowNumber)])
+      )}</section>`
+      : '';
+    const productTable = table(
+      ['Alternatif', ...criteria.map(item => `${item.name} × ${formatFlowNumber(item.weight)}`)],
+      category.alternatives.map((name, i) => [
+        name,
+        ...calculations.products[i].map((product, j) =>
+          `${formatFlowNumber(calculations.normalized[i][j])} × ${formatFlowNumber(criteria[j].weight)} = ${formatFlowNumber(product)}`
+        )
+      ])
+    );
+    const sumTable = table(
+      ['Alternatif', 'Rincian Penjumlahan', 'Skor Akhir (Vi)'],
+      category.alternatives.map((name, i) => [
+        name,
+        calculations.products[i].map(formatFlowNumber).join(' + '),
+        formatFlowNumber(calculations.totals[i])
+      ])
+    );
+    const ranking = category.alternatives.map((name, i) => ({ name, score: calculations.totals[i] }))
+      .sort((a, b) => b.score - a.score);
+    const rankingTable = table(
+      ['Peringkat', 'Alternatif', 'Skor Vi'],
+      ranking.map((item, i) => [String(i + 1), item.name, formatFlowNumber(item.score)])
+    );
+    const report = `<!doctype html>
+      <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Rekap Hasil Latihan SAW</title>
+      <style>
+        body{font:16px/1.6 Arial,sans-serif;max-width:1000px;margin:32px auto;padding:0 20px;color:#2b2a4c}
+        h1,h2{color:#2b2a4c}header{padding:18px;background:#fff0b7;border:2px solid #2b2a4c;border-radius:14px}
+        section{margin-top:24px;padding:18px;background:#fff;border:2px solid #2b2a4c;border-radius:14px}
+        .table-wrap{overflow-x:auto;margin-top:12px}table{width:100%;border-collapse:collapse}
+        th,td{border:1px solid #64638a;padding:8px;text-align:left}th{background:#e8f7ef}
+        .print{padding:10px 16px;margin-top:18px;background:#4ecdc4;border:2px solid #2b2a4c;border-radius:10px;font-weight:bold}
+        @media print{body{margin:0 auto}.print{display:none}section,header{break-inside:avoid}}
+      </style></head><body>
+      <header><h1>Rekap Hasil Latihan SAW</h1>
+        <p><strong>Kategori:</strong> ${escapeFlowHtml(category.title)}</p>
+        <p><strong>Mode soal:</strong> ${mode === 'guided' ? 'Didampingi' : 'Mandiri'}</p>
+        <p><strong>Tanggal:</strong> ${new Date().toLocaleDateString('id-ID')}</p>
+      </header>
+      <section><h2>Kriteria, Bobot, dan Nilai Awal</h2>${initialTable}</section>
+      ${normalizationTable}
+      <section><h2>Perkalian Bobot</h2>${productTable}</section>
+      <section><h2>Penjumlahan dan Nilai Vi</h2>${sumTable}</section>
+      <section><h2>Peringkat Alternatif</h2>${rankingTable}
+        <p><strong>Alternatif terbaik:</strong> ${escapeFlowHtml(category.alternatives[calculations.winner])}</p>
+      </section>
+      <button class="print" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
+      </body></html>`;
+    const file = new Blob([report], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `rekap-saw-${activeFlowCategory}-${mode}.html`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function updateFlowHint(event) {
+    if (activeFlowMode !== 'guided') return;
+    const hint = event.target.dataset.hint;
+    const hintBox = document.getElementById('flowHint');
+    if (hint && hintBox) hintBox.textContent = `💡 ${hint}`;
+  }
+
+  exerciseArea.addEventListener('focusin', updateFlowHint);
+  exerciseArea.addEventListener('click', updateFlowHint);
+
+  selectExerciseCategory('plain');
+</script>
+</body>
+</html>
