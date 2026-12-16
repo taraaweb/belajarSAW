@@ -2252,19 +2252,23 @@
     plain: {
       title: 'Tanpa Normalisasi',
       normalization: false,
-      story: 'Pilih lokasi belajar yang paling sesuai. Buat sendiri kriteria yang relevan dan beri semua alternatif rating pada skala seragam 1–10; nilai yang lebih tinggi harus selalu berarti lebih baik.',
-      alternatives: ['Alternatif A', 'Alternatif B', 'Alternatif C']
+      story: 'Tentukan sendiri tujuan, kriteria, dan alternatif. Beri semua alternatif rating pada skala seragam 1–10; nilai yang lebih tinggi harus selalu berarti lebih baik.'
     },
     normalized: {
       title: 'Dengan Normalisasi',
       normalization: true,
-      story: 'Pilih pemasok terbaik dengan data yang dapat memiliki satuan berbeda. Buat sendiri kriteria, bobot, jenis Benefit/Cost, dan nilai untuk setiap pemasok.',
-      alternatives: ['Alternatif A', 'Alternatif B', 'Alternatif C']
+      story: 'Tentukan sendiri tujuan, kriteria, dan alternatif. Nilai awal dapat memiliki satuan berbeda dan akan dinormalisasi sesuai jenis Benefit/Cost.'
     }
   };
   const exerciseFlowProgress = {
-    plain: { guided: { count: 3, criteria: null, stage: 1, completed: false }, solo: { count: 3, criteria: null, stage: 1, completed: false } },
-    normalized: { guided: { count: 3, criteria: null, stage: 1, completed: false }, solo: { count: 3, criteria: null, stage: 1, completed: false } }
+    plain: {
+      guided: { count: 3, criteria: null, criterionNames: ['', '', ''], criterionTypes: ['', '', ''], alternatives: ['', '', ''], objective: '', stage: 0, completed: false },
+      solo: { count: 3, criteria: null, criterionNames: ['', '', ''], criterionTypes: ['', '', ''], alternatives: ['', '', ''], objective: '', stage: 0, completed: false }
+    },
+    normalized: {
+      guided: { count: 3, criteria: null, criterionNames: ['', '', ''], criterionTypes: ['', '', ''], alternatives: ['', '', ''], objective: '', stage: 0, completed: false },
+      solo: { count: 3, criteria: null, criterionNames: ['', '', ''], criterionTypes: ['', '', ''], alternatives: ['', '', ''], objective: '', stage: 0, completed: false }
+    }
   };
   let activeFlowCategory = 'plain';
   let activeFlowMode = 'guided';
@@ -2311,6 +2315,7 @@
     const category = exerciseFlowCases[activeFlowCategory];
     const mode = activeFlowMode;
     const state = exerciseFlowProgress[activeFlowCategory][mode];
+    const flowCase = { ...category, alternatives: state.alternatives };
     const guidedComplete = exerciseFlowProgress[activeFlowCategory].guided.completed;
     exerciseArea.innerHTML = `
       <div class="case-overview exercise-header">
@@ -2320,8 +2325,9 @@
         </div>
         <h3>${category.title}</h3>
         <p>${category.story}</p>
+        ${state.objective ? `<p><strong>Tujuan perhitungan:</strong> ${escapeFlowHtml(state.objective)}</p>` : ''}
         <div class="rule-chips" aria-label="Aturan latihan">
-          <div class="rule-chip">🧩 3 kriteria di awal<span>Bisa ditambah hingga maksimal 5</span></div>
+          <div class="rule-chip">🧩 3 kriteria di awal<span>Minimal 2, maksimal 5 kriteria</span></div>
           <div class="rule-chip">⚖️ Bobot 0,05–0,70<span>Untuk setiap kriteria</span></div>
           <div class="rule-chip">💯 Total bobot 1,00<span>Sama dengan 100%</span></div>
           ${category.normalization
@@ -2339,22 +2345,53 @@
           <button class="btn-action primary" onclick="downloadExerciseReport()">Download Hasil Soal</button>
           ${mode === 'guided' ? '<button class="btn-action primary" onclick="startIndependentExercise()">Mulai Soal Mandiri</button>' : ''}
         </div>`
-        : `<div class="guided-step" id="flowCurrentStage">${buildFlowStage(category, state, mode)}</div>`}
+        : `<div class="guided-step" id="flowCurrentStage">${buildFlowStage(flowCase, state, mode)}</div>`}
     `;
   }
 
-  function flowHint(text) {
-    return activeFlowMode === 'guided'
-      ? `<div class="note-box flow-hint" id="flowHint" aria-live="polite">💡 ${text}</div>`
-      : '';
+  function flowHint(text, id = 'flowHint') {
+    const safeText = escapeFlowHtml(text);
+    return `<div class="note-box flow-hint" id="${id}" data-default-hint="${safeText}" aria-live="polite">💡 ${safeText}</div>`;
   }
 
-  function flowInput(id, label, hint, placeholder, numeric) {
+  function flowInput(id, label, hint, placeholder, numeric, value = '') {
     const inputClass = numeric ? 'numeric-input' : 'flow-criteria-input';
     const numericAttrs = numeric ? 'inputmode="decimal"' : '';
     const aria = escapeFlowHtml(label);
     const help = activeFlowMode === 'guided' ? `data-hint="${escapeFlowHtml(hint)}"` : '';
-    return `<input type="text" ${numericAttrs} class="${inputClass}" id="${id}" aria-label="${aria}" placeholder="${escapeFlowHtml(placeholder)}" ${help} />`;
+    return `<input type="text" ${numericAttrs} class="${inputClass}" id="${id}" aria-label="${aria}" placeholder="${escapeFlowHtml(placeholder)}" value="${escapeFlowHtml(value)}" ${help} />`;
+  }
+
+  function getFlowExamples(objective) {
+    const text = String(objective).toLocaleLowerCase('id-ID');
+    const includesAny = keywords => keywords.some(keyword => text.includes(keyword));
+    if (includesAny(['laptop', 'handphone', 'smartphone', 'gadget', 'kamera', 'kendaraan', 'mobil', 'motor', 'produk', 'barang']) ||
+      /(^|[^a-z0-9])hp([^a-z0-9]|$)/.test(text)) {
+      return {
+        criteria: ['Contoh: Harga', 'Contoh: Performa / Spesifikasi', 'Contoh: Daya Tahan / Baterai'],
+        alternativePrefix: 'Contoh: Produk'
+      };
+    }
+    if (includesAny(['tempat', 'lokasi', 'kampus', 'kafe', 'cafe', 'kost', 'kos'])) {
+      return {
+        criteria: ['Contoh: Biaya / Tarif', 'Contoh: Jarak / Akses', 'Contoh: Kenyamanan / Fasilitas'],
+        alternativePrefix: 'Contoh: Pilihan Lokasi'
+      };
+    }
+    if (includesAny(['jasa', 'layanan', 'vendor', 'aplikasi', 'supplier', 'pemasok'])) {
+      return {
+        criteria: ['Contoh: Biaya', 'Contoh: Kualitas Layanan', 'Contoh: Kecepatan / Kemudahan'],
+        alternativePrefix: 'Contoh: Opsi'
+      };
+    }
+    return {
+      criteria: ['Contoh: Harga / Biaya', 'Contoh: Kualitas', 'Contoh: Jarak / Kemudahan'],
+      alternativePrefix: 'Contoh: Pilihan'
+    };
+  }
+
+  function flowExampleSuffix(index) {
+    return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
   }
 
   function buildFlowStage(category, state, mode) {
@@ -2363,25 +2400,62 @@
     const criteria = state.criteria;
     const prefix = category.normalization ? 'Langkah' : 'Langkah';
 
+    if (step === 0) {
+      const examples = getFlowExamples(state.objective);
+      const criterionRows = Array.from({ length: state.count }, (_, j) => `
+        <tr>
+          <td>${flowInput(`flow_name_${j}`, `Nama kriteria ${j + 1}`, 'Tulis nama kriteria yang akan digunakan untuk menilai semua alternatif.', examples.criteria[j] || `Contoh: Kriteria ${j + 1}`, false, state.criterionNames[j])}</td>
+          ${category.normalization ? `<td><select id="flow_type_${j}" aria-label="Jenis kriteria ${j + 1}" data-hint="${mode === 'guided' ? 'Pilih Benefit jika nilai lebih besar lebih baik; pilih Cost jika nilai lebih kecil lebih baik.' : ''}"><option value="">Pilih</option><option value="benefit" ${state.criterionTypes[j] === 'benefit' ? 'selected' : ''}>Benefit</option><option value="cost" ${state.criterionTypes[j] === 'cost' ? 'selected' : ''}>Cost</option></select></td>` : ''}
+          <td>${j < 2
+            ? '<span>Wajib</span>'
+            : `<button type="button" class="btn-action accent" onclick="removeFlowCriterion(${j})" aria-label="Hapus kriteria ${j + 1}">Hapus</button>`}</td>
+        </tr>`).join('');
+      const alternativeRows = alternatives.map((name, i) => `
+        <tr>
+          <td>${flowInput(`flow_alternative_${i}`, `Nama alternatif ${i + 1}`, 'Tulis nama alternatif yang ingin dibandingkan.', `${examples.alternativePrefix} ${flowExampleSuffix(i)}`, false, name)}</td>
+          <td>${alternatives.length > 2 ? `<button type="button" class="btn-action accent" onclick="removeFlowAlternative(${i})" aria-label="Hapus alternatif ${i + 1}">Hapus</button>` : ''}</td>
+        </tr>`).join('');
+      return `
+        <span class="badge-step">Tahap Awal — Tujuan, Kriteria, dan Alternatif</span>
+        <p>Jelaskan tujuan perhitungan, susun kriteria penilaian, lalu tentukan alternatif yang akan dibandingkan.</p>
+        <label for="flow_objective"><strong>Tujuan perhitungan (wajib):</strong></label>
+        ${flowInput('flow_objective', 'Tujuan perhitungan', 'Jelaskan keputusan atau kasus yang ingin diselesaikan dengan perhitungan SAW.', 'Contoh: memilih pemasok terbaik untuk kebutuhan usaha', false, state.objective)}
+        <h4 style="margin-top:14px;">Daftar kriteria</h4>
+        <div class="table-wrap"><table><thead><tr><th>Nama kriteria</th>${category.normalization ? '<th>Jenis</th>' : ''}<th>Aksi</th></tr></thead>
+          <tbody>${criterionRows}</tbody></table></div>
+        ${flowHint(category.normalization
+          ? 'Pilih Benefit jika nilai lebih besar lebih baik; pilih Cost jika nilai lebih kecil lebih baik.'
+          : 'Tulis kriteria yang relevan dengan tujuan dan gunakan nama yang mudah dipahami.', 'flowCriterionHint')}
+        ${state.count < 5 ? '<button type="button" class="btn-action accent" onclick="addFlowCriterion()">Tambah Kriteria +</button>' : '<p>Maksimal 5 kriteria sudah tercapai.</p>'}
+        <h4 style="margin-top:14px;">Daftar alternatif</h4>
+        <div class="table-wrap"><table><thead><tr><th>Nama alternatif</th><th>Aksi</th></tr></thead>
+          <tbody>${alternativeRows}</tbody></table></div>
+        ${flowHint('Isi nama alternatif yang ingin dibandingkan sesuai tujuan perhitungan.', 'flowAlternativeHint')}
+        <button type="button" class="btn-action accent" onclick="addFlowAlternative()">Tambah Alternatif +</button>
+        <button class="btn-action" onclick="checkFlowStage()">Periksa</button>
+        <div id="flowFeedback" class="feedback"></div>`;
+    }
+
     if (step === 1) {
       const criteriaRows = Array.from({ length: state.count }, (_, j) => `
         <tr>
-          <td>${flowInput(`flow_name_${j}`, `Nama kriteria ${j + 1}`, 'Tulis nama kriteria yang akan digunakan untuk menilai semua alternatif.', `Kriteria ${j + 1}`, false)}</td>
+          <td>${escapeFlowHtml(state.criterionNames[j])}</td>
           <td>${flowInput(`flow_weight_${j}`, `Bobot kriteria ${j + 1}`, 'Isi bobot antara 0,05 dan 0,70. Total seluruh bobot aktif harus tepat 1,00.', '0,00', true)}</td>
-          ${category.normalization ? `<td><select id="flow_type_${j}" aria-label="Jenis kriteria ${j + 1}" data-hint="${mode === 'guided' ? 'Pilih Benefit jika nilai lebih besar lebih baik; pilih Cost jika nilai lebih kecil lebih baik.' : ''}"><option value="">Pilih</option><option value="benefit">Benefit</option><option value="cost">Cost</option></select></td>` : ''}
+          ${category.normalization ? `<td>${state.criterionTypes[j] === 'cost' ? 'Cost' : 'Benefit'}</td>` : ''}
           ${alternatives.map((name, i) => `<td>${flowInput(`flow_score_${i}_${j}`, `Nilai ${name}, kriteria ${j + 1}`, category.normalization ? 'Masukkan nilai awal positif untuk alternatif dan kriteria ini.' : 'Beri rating 1–10. Nilai lebih tinggi harus berarti alternatif lebih baik pada kriteria ini.', 'Nilai', true)}</td>`).join('')}
         </tr>`).join('');
       return `
-        <span class="badge-step">${prefix} 1 — Tentukan Kriteria, Bobot, dan Data Awal</span>
+        <span class="badge-step">${prefix} 1 — Tentukan Bobot dan Data Awal</span>
         <p>${category.normalization
-          ? 'Tentukan 3–5 kriteria, bobot, jenisnya, lalu isi nilai awal positif setiap alternatif.'
-          : 'Tentukan 3–5 kriteria, bobot, lalu isi rating 1–10 setiap alternatif. Semua kriteria memakai skala seragam dan Benefit.'}</p>
+          ? 'Isi bobot untuk setiap kriteria dan nilai awal positif untuk semua alternatif.'
+          : 'Isi bobot setiap kriteria dan rating 1–10 untuk semua alternatif. Gunakan skala seragam; nilai lebih tinggi berarti lebih baik.'}</p>
         <div class="table-wrap"><table><thead><tr><th>Kriteria</th><th>Bobot</th>${category.normalization ? '<th>Jenis</th>' : ''}
-          ${alternatives.map(name => `<th>${name}</th>`).join('')}</tr></thead><tbody id="flowCriteriaRows">${criteriaRows}</tbody></table></div>
-        ${state.count < 5 ? '<button class="btn-action accent" onclick="addFlowCriterion()">Tambah Kriteria +</button>' : '<p>Maksimal 5 kriteria sudah tercapai.</p>'}
+          ${alternatives.map(name => `<th>${escapeFlowHtml(name)}</th>`).join('')}</tr></thead><tbody id="flowCriteriaRows">${criteriaRows}</tbody></table></div>
+        ${flowHint(category.normalization
+          ? 'Masukkan nilai awal positif sesuai satuan tiap kriteria, lalu isi bobot yang sesuai. Total bobot harus 1,00.'
+          : 'Beri rating 1–10 dengan skala seragam; nilai lebih tinggi harus berarti alternatif lebih baik. Total bobot harus 1,00.')}
         <button class="btn-action" onclick="checkFlowStage()">Periksa</button>
-        <div id="flowFeedback" class="feedback"></div>
-        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+        <div id="flowFeedback" class="feedback"></div>`;
     }
 
     const calculations = getFlowCalculations(category, criteria, state.normalizedValues);
@@ -2392,7 +2466,7 @@
 
     if (isNormalizeStep || isProductStep) {
       const normalized = isNormalizeStep;
-      const tableRows = alternatives.map((name, i) => `<tr><td>${name}</td>${criteria.map((criterion, j) => {
+      const tableRows = alternatives.map((name, i) => `<tr><td>${escapeFlowHtml(name)}</td>${criteria.map((criterion, j) => {
         const rij = calculations.normalized[i][j];
         const product = calculations.products[i][j];
         const formulaValue = category.normalization
@@ -2419,25 +2493,31 @@
             ? 'Kalikan hasil normalisasi rij dari Langkah 2 dengan bobot wj; jangan gunakan nilai awal Xij.'
             : 'Kalikan rating setiap alternatif dengan bobot kriteria yang sesuai.'}</p>
         <div class="table-wrap"><table><thead><tr><th>Alternatif</th>${criteria.map(c => `<th>${escapeFlowHtml(c.name)}<br>${normalized ? c.type : `× ${c.weight}`}</th>`).join('')}</tr></thead><tbody>${tableRows}</tbody></table></div>
+        ${flowHint(normalized
+          ? 'Hitung rij per sel: Benefit = Xij / nilai maksimum kolom; Cost = nilai minimum kolom / Xij.'
+          : category.normalization
+            ? 'Kalikan setiap nilai rij dengan bobot kriteria yang sesuai.'
+            : 'Kalikan setiap nilai awal atau rating Xij dengan bobot kriteria yang sesuai.')}
         <button class="btn-action" onclick="checkFlowStage()">Periksa</button><div id="flowFeedback" class="feedback"></div>
-        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+        `;
     }
 
     if (isSumStep) {
-      const rows = alternatives.map((name, i) => `<tr><td>${name}</td><td>
+      const rows = alternatives.map((name, i) => `<tr><td>${escapeFlowHtml(name)}</td><td>
         ${calculations.products[i].map((product, j) => `<span class="sum-term">${formatFlowNumber(product)}</span>${j < calculations.products[i].length - 1 ? ' + ' : ' = '}`).join('')}
         ${flowInput(`flow_total_${i}`, `Skor akhir ${name}`, `Jumlahkan semua angka suku yang ditampilkan untuk ${name}, lalu tulis hasilnya sebagai skor Vi.`, 'Vi', true)}
       </td></tr>`).join('');
       return `<span class="badge-step">Langkah ${step} — Penjumlahan Skor Akhir</span>
         <p>Suku hasil perkalian sudah ditampilkan. Jumlahkan setiap baris, lalu isi hanya skor akhir Vi.</p>
         <div class="table-wrap"><table><thead><tr><th>Alternatif</th><th>Rincian Penjumlahan dan Vi</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${flowHint('Jumlahkan seluruh suku kontribusi pada setiap baris untuk mendapatkan skor akhir Vi.')}
         <button class="btn-action" onclick="checkFlowStage()">Periksa</button><div id="flowFeedback" class="feedback"></div>
-        ${flowHint('Fokuskan kolom untuk melihat petunjuk pengisian.')}`;
+        `;
     }
 
     if (isRankStep) {
       const recapRows = alternatives.map((name, i) => `
-        <tr><td>${name}</td><td><strong>${formatFlowNumber(calculations.totals[i])}</strong></td></tr>
+        <tr><td>${escapeFlowHtml(name)}</td><td><strong>${formatFlowNumber(calculations.totals[i])}</strong></td></tr>
       `).join('');
       return `<span class="badge-step">Langkah ${step} — Perangkingan dan Kesimpulan</span>
         <p>Bandingkan semua nilai Vi pada tabel rekap, lalu pilih alternatif dengan nilai tertinggi.</p>
@@ -2445,36 +2525,75 @@
           <thead><tr><th>Alternatif</th><th>Skor Akhir (Vi)</th></tr></thead>
           <tbody>${recapRows}</tbody>
         </table></div>
+        ${flowHint('Bandingkan seluruh nilai Vi; alternatif dengan nilai tertinggi menjadi pilihan terbaik.')}
         <label for="flow_winner"><strong>Alternatif terbaik:</strong></label>
         <select id="flow_winner" aria-label="Alternatif terbaik" ${mode === 'guided' ? 'data-hint="Pilih alternatif yang memperoleh skor Vi tertinggi."' : ''}>
-          <option value="">Pilih alternatif</option>${alternatives.map((name, i) => `<option value="${i}">${name}</option>`).join('')}
+          <option value="">Pilih alternatif</option>${alternatives.map((name, i) => `<option value="${i}">${escapeFlowHtml(name)}</option>`).join('')}
         </select>
         <button class="btn-action primary" onclick="checkFlowStage()">Periksa</button>
-        <div id="flowFeedback" class="feedback"></div>
-        ${flowHint('Fokuskan pilihan untuk melihat petunjuk.')}`;
+        <div id="flowFeedback" class="feedback"></div>`;
     }
     return '';
   }
 
   function addFlowCriterion() {
     const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
-    if (progress.stage !== 1 || progress.count >= 5) return;
-    const savedValues = Array.from(exerciseArea.querySelectorAll('#flowCurrentStage input, #flowCurrentStage select'))
-      .map(field => [field.id, field.value]);
+    if (progress.stage !== 0 || progress.count >= 5) return;
+    saveFlowSetupInputs();
     progress.count += 1;
+    progress.criterionNames.push('');
+    progress.criterionTypes.push('');
     renderExerciseFlow();
-    savedValues.forEach(([id, value]) => {
-      const field = document.getElementById(id);
-      if (field) field.value = value;
+  }
+
+  function removeFlowCriterion(index) {
+    const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    if (progress.stage !== 0 || progress.count <= 2 || index < 2) return;
+    saveFlowSetupInputs();
+    progress.criterionNames.splice(index, 1);
+    progress.criterionTypes.splice(index, 1);
+    progress.count -= 1;
+    renderExerciseFlow();
+  }
+
+  function addFlowAlternative() {
+    const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    if (progress.stage !== 0) return;
+    saveFlowSetupInputs();
+    progress.alternatives.push('');
+    renderExerciseFlow();
+  }
+
+  function removeFlowAlternative(index) {
+    const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    if (progress.stage !== 0 || progress.alternatives.length <= 2) return;
+    saveFlowSetupInputs();
+    progress.alternatives.splice(index, 1);
+    renderExerciseFlow();
+  }
+
+  function saveFlowSetupInputs() {
+    const progress = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    const objective = document.getElementById('flow_objective');
+    if (objective) progress.objective = objective.value;
+    for (let j = 0; j < progress.count; j++) {
+      const name = document.getElementById(`flow_name_${j}`);
+      const type = document.getElementById(`flow_type_${j}`);
+      if (name) progress.criterionNames[j] = name.value;
+      if (type) progress.criterionTypes[j] = type.value;
+    }
+    progress.alternatives = progress.alternatives.map((value, i) => {
+      const input = document.getElementById(`flow_alternative_${i}`);
+      return input ? input.value : value;
     });
   }
 
   function collectFlowCriteria(category, state) {
     const criteria = [];
     for (let j = 0; j < state.count; j++) {
-      const name = document.getElementById(`flow_name_${j}`).value.trim();
+      const name = state.criterionNames[j];
       const weight = parseExerciseNumber(document.getElementById(`flow_weight_${j}`).value);
-      const type = category.normalization ? document.getElementById(`flow_type_${j}`).value : 'benefit';
+      const type = category.normalization ? state.criterionTypes[j] : 'benefit';
       const scores = category.alternatives.map((_, i) => parseExerciseNumber(document.getElementById(`flow_score_${i}_${j}`).value));
       criteria.push({ name, weight, type, scores });
     }
@@ -2526,28 +2645,56 @@
   }
 
   function checkFlowStage() {
-    const category = exerciseFlowCases[activeFlowCategory];
+    const categoryData = exerciseFlowCases[activeFlowCategory];
     const mode = activeFlowMode;
     const state = exerciseFlowProgress[activeFlowCategory][mode];
+    const category = { ...categoryData, alternatives: state.alternatives };
 
-    if (state.stage === 1) {
+    if (state.stage === 0) {
+      saveFlowSetupInputs();
+      const objectiveInput = document.getElementById('flow_objective');
+      const objective = state.objective.trim();
+      const criterionNames = state.criterionNames.map(name => name.trim());
+      const alternatives = state.alternatives.map(name => name.trim());
+      const errors = [];
+      collectFlowFieldError(objectiveInput, 'Tujuan perhitungan wajib diisi.', () => objective.length > 0, errors);
+
+      criterionNames.forEach((name, j) => {
+        const nameInput = document.getElementById(`flow_name_${j}`);
+        const duplicateName = criterionNames.filter(item => item.toLocaleLowerCase() === name.toLocaleLowerCase()).length > 1;
+        collectFlowFieldError(nameInput, `Nama kriteria ${j + 1} wajib diisi dan tidak boleh duplikat.`, () =>
+          name.length > 0 && !duplicateName, errors);
+        if (category.normalization) {
+          const typeInput = document.getElementById(`flow_type_${j}`);
+          collectFlowFieldError(typeInput, `Pilih jenis Benefit atau Cost untuk kriteria ${name || j + 1}.`, () =>
+            state.criterionTypes[j] === 'benefit' || state.criterionTypes[j] === 'cost', errors);
+        }
+      });
+
+      alternatives.forEach((name, i) => {
+        const nameInput = document.getElementById(`flow_alternative_${i}`);
+        const duplicateName = alternatives.filter(item => item.toLocaleLowerCase() === name.toLocaleLowerCase()).length > 1;
+        collectFlowFieldError(nameInput, `Nama alternatif ${i + 1} wajib diisi dan tidak boleh duplikat.`, () =>
+          name.length > 0 && !duplicateName, errors);
+      });
+      if (state.count < 2 || state.count > 5) errors.push('Gunakan 2–5 kriteria.');
+      if (alternatives.length < 2) errors.push('Masukkan sedikitnya dua alternatif untuk dibandingkan.');
+      if (errors.length) {
+        flowFeedback(false, `Perbaiki isian berikut sebelum lanjut:\n• ${errors.join('\n• ')}`);
+        return;
+      }
+      state.objective = objective;
+      state.criterionNames = criterionNames;
+      state.alternatives = alternatives;
+      state.stage = 1;
+    } else if (state.stage === 1) {
       const criteria = collectFlowCriteria(category, state);
-      const names = criteria.map(item => item.name.toLocaleLowerCase());
-      const namesUnique = new Set(names).size === names.length;
       const weightTotal = criteria.reduce((sum, item) => sum + (Number.isFinite(item.weight) ? item.weight : 0), 0);
       const errors = [];
       criteria.forEach((criterion, j) => {
-        const nameInput = document.getElementById(`flow_name_${j}`);
         const weightInput = document.getElementById(`flow_weight_${j}`);
-        collectFlowFieldError(nameInput, `Nama Kriteria ${j + 1} belum diisi atau duplikat.`, () =>
-          criterion.name.length > 0 && names.filter(name => name === criterion.name.toLocaleLowerCase()).length === 1, errors);
         collectFlowFieldError(weightInput, `Bobot Kriteria ${criterion.name || j + 1} harus 0,05–0,70.`, () =>
           Number.isFinite(criterion.weight) && criterion.weight >= 0.05 && criterion.weight <= 0.70, errors);
-        if (category.normalization) {
-          const typeInput = document.getElementById(`flow_type_${j}`);
-          collectFlowFieldError(typeInput, `Jenis Kriteria ${criterion.name || j + 1} harus dipilih Benefit atau Cost.`, () =>
-            criterion.type === 'benefit' || criterion.type === 'cost', errors);
-        }
         criterion.scores.forEach((score, i) => {
           const scoreInput = document.getElementById(`flow_score_${i}_${j}`);
           collectFlowFieldError(scoreInput, `${category.alternatives[i]} — Kriteria ${criterion.name || j + 1}: ${category.normalization
@@ -2559,7 +2706,7 @@
       if (Math.abs(weightTotal - 1) > 1e-12) {
         errors.push('Jumlah bobot belum tepat. Jumlahkan ulang semua bobot; totalnya harus tepat 1,00 (100%).');
       }
-      if (criteria.length < 3 || criteria.length > 5) errors.push('Gunakan 3–5 kriteria.');
+      if (criteria.length < 2 || criteria.length > 5) errors.push('Gunakan 2–5 kriteria.');
       if (errors.length) {
         flowFeedback(false, `Perbaiki isian berikut sebelum lanjut:\n• ${errors.join('\n• ')}`);
         return;
@@ -2646,17 +2793,20 @@
     renderExerciseFlow();
     const feedback = document.createElement('div');
     feedback.className = 'feedback show ok';
-    feedback.textContent = `Benar! Tahap ${state.stage - 1} selesai. Lanjutkan ke tahap berikutnya.`;
+    feedback.textContent = state.stage === 1
+      ? 'Benar! Tahap awal selesai. Lanjutkan mengisi bobot dan nilai awal.'
+      : `Benar! Tahap ${state.stage - 1} selesai. Lanjutkan ke tahap berikutnya.`;
     const currentStage = document.getElementById('flowCurrentStage');
     currentStage.insertBefore(feedback, currentStage.querySelector('.badge-step').nextSibling);
   }
 
   function downloadExerciseReport() {
-    const category = exerciseFlowCases[activeFlowCategory];
+    const categoryData = exerciseFlowCases[activeFlowCategory];
     const mode = activeFlowMode;
     const state = exerciseFlowProgress[activeFlowCategory][mode];
     if (!state.completed || !state.criteria) return;
 
+    const category = { ...categoryData, alternatives: state.alternatives };
     const calculations = getFlowCalculations(category, state.criteria, state.normalizedValues);
     const table = (headers, rows) => `
       <div class="table-wrap"><table>
@@ -2712,6 +2862,7 @@
       <header><h1>Rekap Hasil Latihan SAW</h1>
         <p><strong>Kategori:</strong> ${escapeFlowHtml(category.title)}</p>
         <p><strong>Mode soal:</strong> ${mode === 'guided' ? 'Didampingi' : 'Mandiri'}</p>
+        <p><strong>Tujuan perhitungan:</strong> ${escapeFlowHtml(state.objective)}</p>
         <p><strong>Tanggal:</strong> ${new Date().toLocaleDateString('id-ID')}</p>
       </header>
       <section><h2>Kriteria, Bobot, dan Nilai Awal</h2>${initialTable}</section>
@@ -2734,13 +2885,42 @@
 
   function updateFlowHint(event) {
     if (activeFlowMode !== 'guided') return;
+    const tableWrap = event.target.closest('.table-wrap');
+    const tableHint = tableWrap && tableWrap.nextElementSibling;
+    const hintBoxes = document.querySelectorAll('#flowCurrentStage .flow-hint');
+    const hintBox = tableHint && tableHint.classList.contains('flow-hint')
+      ? tableHint
+      : event.target.dataset.hint && hintBoxes.length
+        ? hintBoxes[hintBoxes.length - 1]
+        : null;
     const hint = event.target.dataset.hint;
-    const hintBox = document.getElementById('flowHint');
-    if (hint && hintBox) hintBox.textContent = `💡 ${hint}`;
+    hintBoxes.forEach(box => {
+      box.textContent = `💡 ${box.dataset.defaultHint}`;
+    });
+    if (hintBox) {
+      hintBox.textContent = `💡 ${hint || hintBox.dataset.defaultHint}`;
+    }
+  }
+
+  function updateFlowExamples(event) {
+    const state = exerciseFlowProgress[activeFlowCategory][activeFlowMode];
+    if (state.stage !== 0) return;
+    if (event.target.id === 'flow_objective') state.objective = event.target.value;
+    const examples = getFlowExamples(document.getElementById('flow_objective').value);
+    state.criterionNames.forEach((_, i) => {
+      const input = document.getElementById(`flow_name_${i}`);
+      if (input) input.placeholder = examples.criteria[i] || `Contoh: Kriteria ${i + 1}`;
+    });
+    state.alternatives.forEach((_, i) => {
+      const input = document.getElementById(`flow_alternative_${i}`);
+      if (input) input.placeholder = `${examples.alternativePrefix} ${flowExampleSuffix(i)}`;
+    });
   }
 
   exerciseArea.addEventListener('focusin', updateFlowHint);
   exerciseArea.addEventListener('click', updateFlowHint);
+  exerciseArea.addEventListener('input', updateFlowExamples);
+  exerciseArea.addEventListener('change', updateFlowExamples);
 
   selectExerciseCategory('plain');
 </script>
